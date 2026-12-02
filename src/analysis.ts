@@ -1,7 +1,9 @@
 // A photo's analysis, as darktable's acquire takes it from its preview pipe:
-// the frame as the stage would receive it (captured at the end of the display
-// phase with the stage off, so its own output never feeds back), converted to
-// Lab, its cumulative lightness histogram and its k-means clusters. Frames are
+// a target as the stage would receive it (captured at the end of the display
+// phase with the stage off, under ANALYSIS_BAG, so its own output never feeds
+// back), a source as the photo shows, its own Colour Mapping included. Each
+// is converted to Lab, then its cumulative lightness histogram and its k-means
+// clusters worked out. Frames are
 // read at 640 px on the long edge, live and headless alike, so both give the
 // same answer. k-means yields between its iterations so the page keeps
 // drawing.
@@ -12,11 +14,11 @@ import { captureHistogram, invertHistogram, kmeansSteps, type Clusters } from ".
 import { ANALYSIS_VARIANT, SIHIST, THIST, qualified, type SourceAnalysis } from "./params";
 import type { FloatCaptureOptions, FloatFrame } from "./safelight";
 
-/** The long edge of an analysed frame, in pixels. */
+/** The long edge of an analyzed frame, in pixels. */
 export const ANALYSIS_EDGE = 640;
 
-/** The stage off, and both tables a variant with no data, so an analysis
- *  never waits on, or reads, a table of its own. */
+/** For a target: the stage off, and both tables a variant with no data, so
+ *  the analysis never waits on, or reads, a table of its own. */
 export const ANALYSIS_BAG: Readonly<Record<string, unknown>> = {
   [qualified("on")]: false,
   [qualified(SIHIST)]: ANALYSIS_VARIANT,

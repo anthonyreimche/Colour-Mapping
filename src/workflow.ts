@@ -1,13 +1,14 @@
-// The two steps of a colour transfer. "Use as source" analyses the open photo
-// and keeps that analysis as the app-wide colour source. "Match to source"
-// analyses a photo as the target and writes the source and the target into
-// its edit, the transfer switched on, as one undo step: the open photo from
-// Develop, any photos from the Library's grid menu. The target's histogram
-// goes into the photo's data, for its per-photo texture.
+// The two steps of a colour transfer. "Use as source" analyzes the open photo
+// as it shows, its own Colour Mapping included, and keeps that analysis as the
+// app-wide colour source. "Match to source" analyzes a photo as the target, as
+// the stage receives it, and writes the source and the target into its edit,
+// the transfer switched on, as one undo step: the open photo from Develop, any
+// photos from the Library's grid menu. The target's histogram goes into the
+// photo's data, for its per-photo texture.
 
 import { ANALYSIS_BAG, ANALYSIS_EDGE, CAPTURE, analyseFrame, asSource, type FrameAnalysis } from "./analysis";
 import { encodeTable } from "./encoding";
-import { SIHIST, STAGE_ID, THIST, THIST_DATA, TITLE, matchPatch, readEdit } from "./params";
+import { SIHIST, STAGE_ID, THIST, THIST_DATA, TITLE, matchKeyOf, matchPatch, readEdit, standingStep } from "./params";
 import { api } from "./rt";
 import type { DevelopParams, FloatFrame } from "./safelight";
 import { SOURCE_SETTING, store, type AppSource } from "./store";
@@ -37,12 +38,13 @@ const develop = () => api.stores.useDevelopStore.getState();
 const photoName = (photoId: string): string =>
   api.stores.useCatalogStore.getState().photos.find((p) => p.id === photoId)?.filename ?? "the source photo";
 
-/** The open photo's frame as the stage receives it, or null when it can't be
- *  read or another photo opened meanwhile. */
-async function captureOpen(photoId: string): Promise<FloatFrame | null> {
+/** The open photo's frame as the stage receives it (a target) or as it shows
+ *  (a source), or null when it can't be read or another photo opened
+ *  meanwhile. */
+async function captureOpen(photoId: string, as: "source" | "target"): Promise<FloatFrame | null> {
   const frame = await api.develop.captureFloatFrame(develop().params, {
     ...CAPTURE,
-    paramBag: { ...ANALYSIS_BAG },
+    ...(as === "target" ? { paramBag: { ...ANALYSIS_BAG } } : {}),
     maxEdge: ANALYSIS_EDGE,
   });
   return frame && develop().photoId === photoId ? frame : null;
@@ -55,20 +57,20 @@ async function busyWith<T>(busy: "source" | "match" | "batch", run: () => Promis
     return await run();
   } catch (err) {
     console.warn("[colour-mapping]", err);
-    api.ui.notify({ message: `${TITLE} couldn't analyse the photo.`, tone: "error" });
+    api.ui.notify({ message: `${TITLE} couldn't analyze the photo.`, tone: "error" });
     return undefined;
   } finally {
     store().getState().setBusy(null);
   }
 }
 
-/** Analyses the open photo at its own cluster count and keeps it as the colour source. */
+/** Analyzes the open photo at its own cluster count and keeps it as the colour source. */
 export function setAsSource(): Promise<void> {
   return busyWith("source", async () => {
     const photoId = develop().photoId;
     if (!photoId) return;
     const n = readEdit(develop().paramBag).clusters;
-    const frame = await captureOpen(photoId);
+    const frame = await captureOpen(photoId, "source");
     if (!frame) return;
     const source: AppSource = { ...asSource(n, await analyseFrame(frame, n)), photoId, name: photoName(photoId) };
     held().rememberSource(source.hist);
@@ -81,7 +83,7 @@ export function setAsSource(): Promise<void> {
  *  source's table held, before either name reaches a bag. */
 async function storeTarget(photoId: string, source: AppSource, target: FrameAnalysis, open: boolean): Promise<void> {
   const t = held();
-  t.setTarget(photoId, target.hist);
+  t.setTarget(photoId, target.hist, matchKeyOf(target.clusters));
   api.develop.putPhotoData(THIST_DATA, encodeTable(target.hist), open ? undefined : photoId);
   const variant = t.rememberSource(source.hist);
   if (!open) return;
@@ -92,10 +94,10 @@ async function storeTarget(photoId: string, source: AppSource, target: FrameAnal
   ]);
 }
 
-/** Analyses the open photo as the target and matches it to `source`, as one
+/** Analyzes the open photo as the target and matches it to `source`, as one
  *  undo step labelled `label`. */
 async function matchOpen(photoId: string, source: AppSource, label: string): Promise<void> {
-  const frame = await captureOpen(photoId);
+  const frame = await captureOpen(photoId, "target");
   if (!frame) return;
   const target = await analyseFrame(frame, source.n);
   if (develop().photoId !== photoId) return;
@@ -105,7 +107,7 @@ async function matchOpen(photoId: string, source: AppSource, label: string): Pro
   await develop().commitEdit(label);
 }
 
-/** Analyses the open photo as the target and matches it to the colour source. */
+/** Analyzes the open photo as the target and matches it to the colour source. */
 export function matchToSource(): Promise<void> {
   return busyWith("match", async () => {
     const source = store().getState().source;
@@ -115,9 +117,10 @@ export function matchToSource(): Promise<void> {
   });
 }
 
-/** Takes the reference photo, as its stored edit draws it, as the colour
- *  source at the open photo's cluster count, then matches the open photo to
- *  it. Nothing changes when the reference can't be read. */
+/** Takes the reference photo, as its stored edit draws it (its own Colour
+ *  Mapping included), as the colour source at the open photo's cluster count,
+ *  then matches the open photo to it. Nothing changes when the reference
+ *  can't be read. */
 export function matchToReference(): Promise<void> {
   return busyWith("match", async () => {
     const reference = store().getState().reference;
@@ -125,7 +128,7 @@ export function matchToReference(): Promise<void> {
     if (!reference || !photoId || reference.photoId === photoId) return;
     const n = readEdit(develop().paramBag).clusters;
     const { params, bag } = await storedEdit(reference.photoId);
-    const frame = await api.develop.renderPhotoFloatFrame(reference.photoId, params, { ...CAPTURE, paramBag: { ...bag, ...ANALYSIS_BAG } });
+    const frame = await api.develop.renderPhotoFloatFrame(reference.photoId, params, { ...CAPTURE, paramBag: { ...bag } });
     if (!frame || develop().photoId !== photoId) return;
     const source: AppSource = { ...asSource(n, await analyseFrame(frame, n)), photoId: reference.photoId, name: reference.name };
     held().rememberSource(source.hist);
@@ -137,8 +140,7 @@ export function matchToReference(): Promise<void> {
 
 /** A photo's edit as stored: the step its history stands on, or a fresh edit. */
 async function storedEdit(photoId: string): Promise<{ params: DevelopParams; bag: Record<string, unknown> }> {
-  const state = await api.catalog.getEditState(photoId);
-  const step = state && state.stack.length > 0 ? state.stack[Math.min(Math.max(state.currentIndex, 0), state.stack.length - 1)] : null;
+  const step = standingStep(await api.catalog.getEditState(photoId));
   if (step) return { params: step.params, bag: step.paramBag ?? {} };
   const photo = api.stores.useCatalogStore.getState().photos.find((p) => p.id === photoId);
   return { params: api.develop.normalizeParams({ temperature: photo?.exif.colorTemperature }), bag: {} };
@@ -172,6 +174,7 @@ export function matchPhotos(ids: readonly string[]): Promise<void> {
     const notice = api.ui.notify({ message: `Matching ${photos(ids.length)} to ${source.name}`, progress: 0 });
     let failed = 0;
     for (const [i, id] of ids.entries()) {
+      notice.update({ message: `Matching ${i + 1} of ${ids.length} to ${source.name}` });
       try {
         if (!(await matchPhoto(id, source))) failed++;
       } catch (err) {

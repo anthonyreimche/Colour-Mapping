@@ -5,14 +5,13 @@ import { describe, expect, it } from "vitest";
 import manifest from "../safelight.json";
 import pkg from "../package.json";
 import { encodeTableText } from "../src/encoding";
-import { BL_DRAWS } from "../src/grid";
 import { activate, deactivate } from "../src/index";
 import { invertHistogram, kmeans } from "../src/model";
 import { ColourMappingPanel } from "../src/Panel";
 import { EXT_ID, MENU_ID, PANEL_ID, SIHIST, STAGE_ID, THIST, matchPatch, qualified } from "../src/params";
 import { DEFAULT_SETTINGS } from "../src/model";
 import { SOURCE_SETTING, store, type AppSource } from "../src/store";
-import { fakeApi } from "./support/fake-api";
+import { GRID_DRAWS, PARAMS, fakeApi } from "./support/fake-api";
 import { VECTORS } from "./support/vectors";
 
 const ref = VECTORS.kmeans[0];
@@ -69,15 +68,40 @@ describe("activate", () => {
   it("puts a pasted edit's smoothing right: none without a target", () => {
     const rig = fakeApi();
     activate(rig.api);
-    rig.replace({ [qualified("on")]: true, [qualified("blDraws")]: BL_DRAWS, [qualified("sWeight")]: [0.5, 0.5, 0, 0, 0] });
+    rig.replace({ [qualified("on")]: true, [qualified("blDraws")]: GRID_DRAWS, [qualified("sWeight")]: [0.5, 0.5, 0, 0, 0] });
     expect(rig.develop().paramBag[qualified("blDraws")]).toBe(0);
     const matched = matchPatch(DEFAULT_SETTINGS, SOURCE, SOURCE.clusters);
     rig.replace({ ...matched, [qualified("blDraws")]: 0 });
-    expect(rig.develop().paramBag[qualified("blDraws")]).toBe(BL_DRAWS);
+    expect(rig.develop().paramBag[qualified("blDraws")]).toBe(GRID_DRAWS);
     expect(rig.commits).toEqual([]);
     deactivate();
-    rig.replace({ [qualified("on")]: true, [qualified("blDraws")]: BL_DRAWS });
-    expect(rig.develop().paramBag[qualified("blDraws")]).toBe(BL_DRAWS);
+    rig.replace({ [qualified("on")]: true, [qualified("blDraws")]: GRID_DRAWS });
+    expect(rig.develop().paramBag[qualified("blDraws")]).toBe(GRID_DRAWS);
+  });
+
+  it("asks again for the histogram of a photo it read none for, once the open photo's edit shows a target", async () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    rig.open("photo-3", { [qualified("on")]: true });
+    const provide = rig.providers.get(`${STAGE_ID}/${THIST}`);
+    expect(await provide?.("photo-3", new AbortController().signal, rig.develop().paramBag)).toBeNull();
+    expect(rig.reads).toEqual([]);
+    rig.replace({ ...matchPatch(DEFAULT_SETTINGS, SOURCE, SOURCE.clusters), [qualified("on")]: false });
+    expect(rig.dropped).toEqual([[STAGE_ID, THIST, "photo-3"]]);
+    deactivate();
+  });
+
+  it("asks again for the histogram of a photo another window matched, open or not", async () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    const provide = rig.providers.get(`${STAGE_ID}/${THIST}`);
+    const before = matchPatch(DEFAULT_SETTINGS, SOURCE, SOURCE.clusters);
+    expect(await provide?.("photo-5", new AbortController().signal, before)).toBeNull();
+    const after = matchPatch(DEFAULT_SETTINGS, SOURCE, { ...SOURCE.clusters, weight: [...SOURCE.clusters.weight].reverse() });
+    const edit = { photoId: "photo-5", currentIndex: 0, stack: [{ timestamp: 0, label: "Colour Mapping: match to source", params: PARAMS, paramBag: after }] };
+    rig.broadcast({ type: "catalog-records", payload: { catalog: "catalog.json", origin: "other", since: 0, edits: [edit], photos: [], deletedIds: [] } });
+    expect(rig.dropped).toEqual([[STAGE_ID, THIST, "photo-5"]]);
+    deactivate();
   });
 
   it("names everything under the manifest's id", () => {
@@ -85,12 +109,11 @@ describe("activate", () => {
     for (const id of [STAGE_ID, PANEL_ID, MENU_ID]) expect(id.startsWith(`${manifest.id}.`)).toBe(true);
   });
 
-  // dataKeys, the provider's bag, putPhotoData for another photo,
-  // catalog.applyBagPatch and r16f textures came in 3.2.8.
+  // The kit controls' title and core's bilateral grid pass came in 3.2.9.
   it("keeps the manifest and package versions in step, and needs the core its API calls came in", () => {
     expect(pkg.version).toBe(manifest.version);
-    expect(manifest.version).toBe("1.1.1");
-    expect(manifest.minAppVersion).toBe("3.2.8");
+    expect(manifest.version).toBe("1.1.2");
+    expect(manifest.minAppVersion).toBe("3.2.9");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.keywords).toContain("safelight-extension");
   });

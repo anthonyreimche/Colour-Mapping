@@ -65,7 +65,7 @@ export function decodeTableText(text: unknown): Int32Array | null {
   return decodeTable(Uint8Array.from(binary, (ch) => ch.charCodeAt(0)));
 }
 
-function fnv1a(text: string, basis: number): number {
+export function fnv1a(text: string, basis = 0x811c9dc5): number {
   let h = basis;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h;

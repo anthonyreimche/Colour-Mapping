@@ -852,13 +852,13 @@ int main(void)
       int source_kind, target_kind, w, h, n;
       float dominance, equalization, sigma_s;
     } cases[] = {
-      { "no equalisation", 4, 0, 48, 32, 3, 100.0f, 0.0f, 50.0f },
-      { "equalisation 0.05 %, below the bilateral's threshold", 4, 0, 48, 32, 3, 100.0f, 0.05f, 50.0f },
-      { "defaults: dominance 100 %, equalisation 50 %", 4, 0, 48, 32, 3, 100.0f, 50.0f, 50.0f },
-      { "dominance 30 %, equalisation 50 %, a finer grid", 0, 4, 48, 32, 3, 30.0f, 50.0f, 6.0f },
-      { "dominance 0, equalisation 100 %, 5 clusters", 4, 0, 48, 32, 5, 0.0f, 100.0f, 3.0f },
+      { "no equalization", 4, 0, 48, 32, 3, 100.0f, 0.0f, 50.0f },
+      { "equalization 0.05 %, below the bilateral's threshold", 4, 0, 48, 32, 3, 100.0f, 0.05f, 50.0f },
+      { "defaults: dominance 100 %, equalization 50 %", 4, 0, 48, 32, 3, 100.0f, 50.0f, 50.0f },
+      { "dominance 30 %, equalization 50 %, a finer grid", 0, 4, 48, 32, 3, 30.0f, 50.0f, 6.0f },
+      { "dominance 0, equalization 100 %, 5 clusters", 4, 0, 48, 32, 5, 0.0f, 100.0f, 3.0f },
       { "a target with eliminated clusters", 0, 1, 48, 32, 3, 100.0f, 70.0f, 8.0f },
-      { "1 cluster, equalisation 20 %", 0, 4, 48, 32, 1, 50.0f, 20.0f, 12.0f },
+      { "1 cluster, equalization 20 %", 0, 4, 48, 32, 1, 50.0f, 20.0f, 12.0f },
     };
     for(size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); c++)
     {

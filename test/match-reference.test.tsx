@@ -66,6 +66,18 @@ describe("the Match to reference button", () => {
 });
 
 describe("matching to the reference", () => {
+  it("takes a reference matched itself as it shows, its own transfer on", async () => {
+    const { rig, button } = setup();
+    const refBag = { [qualified("on")]: true, [qualified("clusters")]: 3, [qualified("sihist")]: "s1" };
+    rig.edits.set("ref", { photoId: "ref", currentIndex: 0, stack: [{ timestamp: 1, label: "Match", params: PARAMS, paramBag: refBag }] });
+    rig.frames.set("ref", sourceFrame);
+    rig.frames.set("open", targetFrame);
+    act(() => rig.setVariable(REFERENCE_VARIABLE, { photoId: "ref", name: "REF.CR3" }));
+    fireEvent.click(button()!);
+    await waitFor(() => expect(rig.commits).toEqual([REFERENCE_LABEL]), { timeout: 5000 });
+    expect(rig.renders[0].options.paramBag).toEqual(refBag);
+  });
+
   it("analyses the reference from its stored edit as the source, then matches the open photo, one step", async () => {
     const { rig, button } = setup({ [qualified("dominance")]: 40 });
     const refParams = { ...PARAMS, exposure: 1 } as unknown as DevelopParams;
@@ -82,7 +94,10 @@ describe("matching to the reference", () => {
     fireEvent.click(button()!);
     await waitFor(() => expect(rig.commits).toEqual([REFERENCE_LABEL]), { timeout: 5000 });
 
-    expect(rig.renders).toEqual([{ photoId: "ref", params: refParams, options: { ...CAPTURE, paramBag: { "other.stage.amount": 3, ...ANALYSIS_BAG } } }]);
+    // The reference as its saved edit shows it, its own Colour Mapping
+    // included; the open photo as the stage receives it.
+    expect(rig.renders).toEqual([{ photoId: "ref", params: refParams, options: { ...CAPTURE, paramBag: { "other.stage.amount": 3 } } }]);
+    expect(rig.captures.map((c) => c.paramBag)).toEqual([ANALYSIS_BAG]);
     const source: AppSource = { ...asSource(3, await analyseFrame(sourceFrame, 3)), photoId: "ref", name: "REF.CR3" };
     expect(rig.settings.get(SOURCE_SETTING)).toEqual(source);
     expect(store().getState().source).toEqual(source);

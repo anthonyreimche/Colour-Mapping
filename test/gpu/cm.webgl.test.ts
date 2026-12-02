@@ -7,7 +7,7 @@
 //  - the inline and the bilateral pass compile with the host's namespacing,
 //    read their tables from half-float variants, and land on darktable's
 //    process() (test/support/process-model.ts, which reference.test.ts holds
-//    to darktable's C) with and without equalisation;
+//    to darktable's C) with and without equalization;
 //  - its cost on a 4096 px frame.
 //
 // Frames are read at "pre-output" in linear Rec.709, which with identity
@@ -17,18 +17,20 @@
 import { describe, expect, it } from "vitest";
 import { asSource } from "@cm/analysis";
 import { encodeTableText, tableTexture, tableVariant } from "@cm/encoding";
-import { BL_DRAWS, bilateralPlan } from "@cm/grid";
 import { frameToLab, labToRgb, rgbToLab } from "@cm/lab";
-import { DEFAULT_SETTINGS, captureHistogram, invertHistogram, kmeans, type Clusters } from "@cm/model";
+import { DEFAULT_SETTINGS, SIGMA_R, SIGMA_S, captureHistogram, invertHistogram, kmeans, type Clusters } from "@cm/model";
 import { SIHIST, STAGE_ID, THIST, matchPatch, qualified, resetPatch } from "@cm/params";
+import { initRuntime } from "@cm/rt";
+import type { SafelightAPI } from "@cm/safelight";
 import { colourMappingStage } from "@cm/stage";
-import { processLab } from "@cm-test/support/process-model";
+import { bilateralInit, processLab } from "@cm-test/support/process-model";
 import { CURRENT_PROCESS_VERSION } from "@/catalog/process-version";
 import type { DevelopParams } from "@/catalog/types";
 import type { ProcessingStageContribution } from "@/extensions/types";
 import type { StageTextureData } from "@/extensions/api/contributions";
 import { OPEN_PROBE, LINEAR_PROBE_PIPELINE, builtinStages, floatImage, identityParams, withRenderer } from "@/rendering/webgl/webgl.test-support";
 import type { ResolvedPipeline } from "@/rendering/webgl/renderer";
+import * as passes from "@/rendering/webgl/pass-helpers";
 
 const W = 400;
 const H = 300;
@@ -36,6 +38,19 @@ const LINEAR = { encoding: "linear", primaries: "rec709" } as const;
 const PHOTO = "photo-1";
 
 type Bag = Record<string, unknown>;
+
+// The stage and the draw count come from core's api.develop.passes.
+initRuntime({ develop: { passes } } as unknown as SafelightAPI);
+const GRID_DRAWS = passes.bilateralGridDraws(SIGMA_S, SIGMA_R);
+
+/** The draws core's grid needs for a w × h frame at σs 50: the plan, per quad
+ *  of z bins its 24-tap splat chunks both ways and the x-blur, then the
+ *  y-blur and the slice. */
+function exactDraws(w: number, h: number): number {
+  const g = bilateralInit(w, h, SIGMA_S, SIGMA_R);
+  const chunks = Math.ceil((Math.floor(2 * g.sigmaS) + 4) / 24);
+  return 1 + Math.ceil(g.sizeZ / 4) * (2 * chunks + 1) + 2;
+}
 
 /** A Lab scene: lightness rising across, three colour regions with a gentle
  *  spread, a flat grey patch. */
@@ -202,17 +217,17 @@ describe("Colour Mapping on the GPU", () => {
   }
 
   const cases: [string, Partial<typeof DEFAULT_SETTINGS>][] = [
-    ["no equalisation, dominance 100 %", { equalization: 0 }],
-    ["no equalisation, dominance 30 %", { equalization: 0, dominance: 30 }],
-    ["equalisation 50 % (the default)", { equalization: 50 }],
-    ["equalisation 100 %, dominance 0", { equalization: 100, dominance: 0 }],
+    ["no equalization, dominance 100 %", { equalization: 0 }],
+    ["no equalization, dominance 30 %", { equalization: 0, dominance: 30 }],
+    ["equalization 50 % (the default)", { equalization: 50 }],
+    ["equalization 100 %, dominance 0", { equalization: 100, dominance: 0 }],
   ];
   const bags = Object.fromEntries(cases.map(([name, over]) => [name, matched(over)]));
   const out = frames(bags, { textures });
 
-  it("runs the smoothing only while equalising", () => {
+  it("runs the smoothing only while equalizing", () => {
     expect(bags[cases[0][0]][qualified("blDraws")]).toBe(0);
-    expect(bags[cases[2][0]][qualified("blDraws")]).toBe(BL_DRAWS);
+    expect(bags[cases[2][0]][qualified("blDraws")]).toBe(GRID_DRAWS);
   });
 
   it.each(cases.slice(0, 2))("matches darktable's process(): %s", (name, over) => {
@@ -231,9 +246,9 @@ describe("Colour Mapping on the GPU", () => {
 
   it("smooths the same however many idle draws come first", () => {
     const name = cases[2][0];
-    const exact = bilateralPlan(W, H, 50)?.draws ?? 0;
+    const exact = exactDraws(W, H);
     expect(exact).toBeGreaterThan(0);
-    expect(exact).toBeLessThan(BL_DRAWS);
+    expect(exact).toBeLessThan(GRID_DRAWS);
     const fewer = frames({ fewer: { ...bags[name], [qualified("blDraws")]: exact } }, { textures }).fewer;
     expect(worst(fewer, out[name])).toBeLessThan(1e-6);
   });
@@ -245,6 +260,18 @@ describe("Colour Mapping on the GPU", () => {
     console.log(`[cm-gpu] pass-through: pasted ${worst(got.pasted, idle).toExponential(2)}, no target table ${worst(got.noTables, idle).toExponential(2)}`);
     expect(worst(got.pasted, idle)).toBeLessThan(1e-5);
     expect(worst(got.noTables, idle)).toBeLessThan(1e-5);
+  });
+
+  // A paste brings matchKey and the count, never the photo's target or tKey.
+  it("passes the photo through under another match's key, or a target analysed at another count, and maps an edit older than the keys", () => {
+    const base = matched({});
+    const elsewhere = { ...base, [qualified("matchKey")]: (base[qualified("tKey")] as number) + 1 };
+    const fewer = { ...base, [qualified("clusters")]: 2 };
+    const { [qualified("matchKey")]: _m, [qualified("tKey")]: _t, ...older } = base;
+    const got = frames({ elsewhere, fewer, older, base }, { textures });
+    expect(worst(got.elsewhere, idle)).toBeLessThan(1e-5);
+    expect(worst(got.fewer, idle)).toBeLessThan(1e-5);
+    expect(worst(got.older, got.base)).toBe(0);
   });
 
   it("draws a missing source table's variant as no transfer", () => {
@@ -260,7 +287,7 @@ describe("Colour Mapping on the GPU", () => {
 });
 
 describe("cost", () => {
-  it("draws a 4096 px frame with equalisation on, finite everywhere", () => {
+  it("draws a 4096 px frame with equalization on, finite everywhere", () => {
     const w = 4096;
     const h = 2731;
     const big = sceneOf(w, h, 0);
@@ -275,6 +302,6 @@ describe("cost", () => {
     const started = performance.now();
     const f = frames({ f: bag }, { image: big, textures }).f;
     expect(f.every(Number.isFinite)).toBe(true);
-    console.log(`[cm-gpu] 4096 px frame, ${BL_DRAWS} smoothing draws and the readback`, Math.round(performance.now() - started), "ms (SwiftShader)");
+    console.log(`[cm-gpu] 4096 px frame, ${GRID_DRAWS} smoothing draws and the readback`, Math.round(performance.now() - started), "ms (SwiftShader)");
   });
 });

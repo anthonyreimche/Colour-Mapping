@@ -4,10 +4,10 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { ANALYSIS_BAG, CAPTURE, analyseFrame, asSource } from "../src/analysis";
-import { encodeTable } from "../src/encoding";
+import { encodeTable, textureEntry } from "../src/encoding";
 import { activate, deactivate } from "../src/index";
 import { DEFAULT_SETTINGS } from "../src/model";
-import { THIST_DATA, matchPatch, qualified } from "../src/params";
+import { STAGE_ID, THIST, THIST_DATA, matchPatch, qualified } from "../src/params";
 import type { CatalogPhoto, DevelopParams, EditState } from "../src/safelight";
 import { SOURCE_SETTING, store, type AppSource } from "../src/store";
 import { MATCH_LABEL, matchPhotos } from "../src/workflow";
@@ -86,6 +86,16 @@ describe("matching photos from the Library", () => {
     expect(rig.photoData.get(`open/${THIST_DATA}`)).toEqual(encodeTable(target.hist));
   });
 
+  it("holds the histogram under its match, so the matched photo draws it without a read", async () => {
+    const { rig } = await setup();
+    await matchPhotos(["open"]);
+    const provide = rig.providers.get(`${STAGE_ID}/${THIST}`);
+    const tex = await provide?.("open", new AbortController().signal, rig.develop().paramBag);
+    const target = await analyseFrame(targetFrame, 3);
+    expect(Array.from(tex?.data ?? [], textureEntry)).toEqual(Array.from(target.hist));
+    expect(rig.reads).toEqual([]);
+  });
+
   it("goes on past a photo it can't read, and says how many it matched", async () => {
     const { rig } = await setup();
     await matchPhotos(["broken", "fresh"]);
@@ -98,6 +108,16 @@ describe("matching photos from the Library", () => {
     const { rig } = await setup();
     await matchPhotos(["edited", "fresh"]);
     expect(rig.notices[0]).toMatchObject({ message: "Matched 2 photos to SOURCE.CR3", tone: "success", progress: null });
+  });
+
+  // A RAW can take a minute to render headless; the notice says which photo
+  // of how many it is on while it waits.
+  it("says which photo it is on while that photo renders", async () => {
+    const { rig } = await setup();
+    const seen: (string | undefined)[] = [];
+    rig.beforeAnswer = () => seen.push(rig.notices[0]?.message);
+    await matchPhotos(["edited", "fresh"]);
+    expect(seen).toEqual(["Matching 1 of 2 to SOURCE.CR3", "Matching 2 of 2 to SOURCE.CR3"]);
   });
 
   it("does nothing without a colour source, or while another analysis runs", async () => {

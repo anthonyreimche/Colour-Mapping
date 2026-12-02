@@ -10,6 +10,8 @@
 import * as React from "react";
 import { create } from "zustand";
 import type {
+  BilateralGridOptions,
+  BroadcastMessage,
   ButtonProps,
   CatalogPhoto,
   DevelopParams,
@@ -23,6 +25,7 @@ import type {
   PanelContribution,
   ProcessingStageContribution,
   RowProps,
+  StagePass,
   SafelightAPI,
   SliderProps,
   StackProps,
@@ -59,6 +62,8 @@ export interface Rig {
   commits: string[];
   settings: Map<string, unknown>;
   photoData: Map<string, Uint8Array>;
+  /** Every photo-data read, as photoId/key. */
+  reads: string[];
   edits: Map<string, EditState>;
   applied: { photoId: string; patch: Bag; label: string }[];
   captures: LiveFloatCaptureOptions[];
@@ -72,12 +77,42 @@ export interface Rig {
   sliders(root: ParentNode): SliderProps[];
   /** Runs before a capture or render answers, as a photo switch during one would. */
   beforeAnswer: (() => void) | null;
+  /** Runs on each dropStageTextureVariants, as core asks the live view's
+   *  variant again at once with the bag it last drew. */
+  onDrop: ((stageId: string, key: string, variant: string | undefined) => void) | null;
+  /** A message on the app's channel between windows, to every listener. */
+  broadcast(message: BroadcastMessage): void;
   setSetting(key: string, value: unknown): void;
   /** Another extension's write to a shared variable (registering it if new). */
   setVariable(name: string, value: unknown): void;
 }
 
 export const PARAMS = { exposure: 0 } as unknown as DevelopParams;
+
+/** What the fake's bilateralGridDraws answers, as core does at σs 50, σr 8. */
+export const GRID_DRAWS = 55;
+
+/** Core's bilateral grid pass, as the fake builds it: the options it was
+ *  given, kept on the pass so a test can read them back. */
+export interface FakeGridPass extends StagePass {
+  grid: BilateralGridOptions;
+}
+
+export const passes = {
+  bilateralGrid: (o: BilateralGridOptions): FakeGridPass => ({
+    glsl: "c = slGridSliceAt();",
+    helpers: o.helpers ?? "",
+    channels: 4,
+    region: "return slGridRegion();",
+    iterations: o.iterations,
+    ...(o.uniforms ? { uniforms: o.uniforms } : {}),
+    grid: o,
+  }),
+  bilateralGridDraws: (sigmaSpatial: number, sigmaRange: number): number => {
+    if (sigmaSpatial !== 50 || sigmaRange !== 8) throw new Error(`the fake knows core's draws only at σs 50, σr 8, not ${sigmaSpatial}, ${sigmaRange}`);
+    return GRID_DRAWS;
+  },
+};
 
 export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", filename: "IMG_0001.CR3" }]): Rig {
   const panels: PanelContribution[] = [];
@@ -91,6 +126,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
   const settings = new Map<string, unknown>();
   const settingWatchers = new Set<(key: string, value: unknown) => void>();
   const photoData = new Map<string, Uint8Array>();
+  const reads: string[] = [];
   const edits = new Map<string, EditState>();
   const applied: Rig["applied"] = [];
   const captures: LiveFloatCaptureOptions[] = [];
@@ -100,6 +136,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
   const sliderProps = new Map<number, SliderProps>();
   const variables = new Map<string, unknown>();
   const variableWatchers = new Map<string, Set<(snapshot: { name: string; value: unknown }) => void>>();
+  const broadcastWatchers = new Set<(message: BroadcastMessage) => void>();
   let nextSlider = 0;
 
   const develop = create<FakeDevelop>()((set) => ({
@@ -114,7 +151,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
   function Slider(props: SliderProps) {
     const id = React.useRef(nextSlider++).current;
     sliderProps.set(id, props);
-    return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
+    return React.createElement("div", { "data-slider": id, title: props.title }, `${props.label} ${props.value}`);
   }
 
   const e = React.createElement;
@@ -123,12 +160,12 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     Button: ({ active, variant: _variant, size: _size, full: _full, ...rest }: ButtonProps) =>
       e("button", { type: "button", "aria-pressed": active === true, ...rest }),
     Field: ({ label, children }: FieldProps) => e("div", { "data-field": "" }, e("span", null, label), children),
-    Row: ({ children, style }: RowProps) => e("div", { style }, children),
+    Row: ({ children, style, wrap }: RowProps) => e("div", { style: { flexWrap: wrap ? "wrap" : undefined, ...style } }, children),
     Stack: ({ children, style }: StackProps) => e("div", { style }, children),
     Toggle: (props: ToggleProps) =>
       e(
         "label",
-        null,
+        { title: props.title },
         props.label,
         e("input", { type: "checkbox", checked: props.checked, onChange: (ev: React.ChangeEvent<HTMLInputElement>) => props.onChange(ev.target.checked) }),
       ),
@@ -152,6 +189,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     commits,
     settings,
     photoData,
+    reads,
     edits,
     applied,
     captures,
@@ -159,6 +197,10 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     notices,
     frames,
     beforeAnswer: null,
+    onDrop: null,
+    broadcast: (message) => {
+      for (const watch of broadcastWatchers) watch(message);
+    },
     develop: () => develop.getState(),
     open: (photoId, bag = {}) => develop.setState({ photoId, paramBag: { ...bag } }),
     replace: (bag) => develop.setState({ paramBag: { ...bag } }),
@@ -193,7 +235,10 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     unregisterProcessingStage: (id: string) => void unregistered.push(id),
     registerGridMenuItem: (c: GridMenuItemContribution) => void menuItems.push(c),
     setStageTextureProvider: (stageId: string, key: string, provide: Provider | null) => void providers.set(`${stageId}/${key}`, provide),
-    dropStageTextureVariants: (stageId: string, key: string, variant?: string) => void dropped.push([stageId, key, variant]),
+    dropStageTextureVariants: (stageId: string, key: string, variant?: string) => {
+      dropped.push([stageId, key, variant]);
+      rig.onDrop?.(stageId, key, variant);
+    },
     prepareStageTextureVariant: async (stageId: string, key: string, variant: string) => void prepared.push([stageId, key, variant]),
     components: { Slider },
     settings: {
@@ -218,8 +263,13 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
         if (data) photoData.set(`${id}/${key}`, data);
         else photoData.delete(`${id}/${key}`);
       },
-      getPhotoData: async (key: string, photoId?: string) => photoData.get(`${photoId ?? develop.getState().photoId}/${key}`) ?? null,
+      getPhotoData: async (key: string, photoId?: string) => {
+        const at = `${photoId ?? develop.getState().photoId}/${key}`;
+        reads.push(at);
+        return photoData.get(at) ?? null;
+      },
       normalizeParams: (p: Partial<DevelopParams> | undefined) => ({ ...PARAMS, ...p }) as DevelopParams,
+      passes,
     },
     catalog: {
       getEditState: async (photoId: string) => edits.get(photoId) ?? null,
@@ -229,6 +279,12 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
       },
     },
     ui,
+    events: {
+      onBroadcast: (watch: (message: BroadcastMessage) => void) => {
+        broadcastWatchers.add(watch);
+        return () => void broadcastWatchers.delete(watch);
+      },
+    },
     variables: {
       subscribe: (name: string, watch: (snapshot: { name: string; value: unknown }) => void) => {
         const held = variableWatchers.get(name) ?? new Set();

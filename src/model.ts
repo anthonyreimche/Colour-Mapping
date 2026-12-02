@@ -44,6 +44,19 @@ export const RANGES: Readonly<Record<NumericSetting, Range>> = {
   equalization: { min: 0, max: 100, step: 1 },
 };
 
+/** The bilateral grid's σs in pixels of the full image and σr in lightness,
+ *  as colormapping.c sets them. */
+export const SIGMA_S = 50;
+export const SIGMA_R = 8;
+
+/** `v` clamped to its slider's range and put on its step: core's Slider
+ *  prints the value raw. */
+export function snapTo(key: NumericSetting, v: number): number {
+  const r = RANGES[key];
+  const c = Math.min(Math.max(v, r.min), r.max);
+  return Math.round((c - r.min) / r.step) * r.step + r.min;
+}
+
 /** n clusters of a* and b*: `mean` and `sd` as (a, b) pairs, `weight` the
  *  share of pixels each holds, in ascending order of weight. */
 export interface Clusters {
@@ -273,6 +286,7 @@ export const noClusters = (): Clusters => ({
   weight: new Array<number>(MAXN).fill(0),
 });
 
-/** Whether any cluster holds pixels: the stage passes the photo through until
- *  both the source's and the target's do. */
-export const hasClusters = (c: Clusters): boolean => c.weight.some((w) => w > 0);
+/** Whether `c` is an analysis at `n` clusters that found any: kmeans orders
+ *  clusters by weight, so the largest sits in slot n - 1 and every slot past
+ *  n is empty. The stage passes the photo through until both sides are. */
+export const analysedAt = (c: Clusters, n: number): boolean => c.weight[n - 1] > 0 && c.weight.every((w, k) => k < n || w === 0);

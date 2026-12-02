@@ -9,7 +9,7 @@
 // "Match to colour source" (workflow.ts).
 
 import { ColourMappingPanel, resetColourMapping } from "./Panel";
-import { EXT_ID, MENU_ID, PANEL_ID, STAGE_ID, TITLE, rederivePatch } from "./params";
+import { EXT_ID, MENU_ID, PANEL_ID, STAGE_ID, TITLE, rederivePatch, standingStep } from "./params";
 import { initRuntime } from "./rt";
 import type { DevelopState, SafelightAPI } from "./safelight";
 import { colourMappingStage } from "./stage";
@@ -61,8 +61,18 @@ export function activate(api: SafelightAPI): void {
     // that carried the switch without a target) is put right live.
     api.stores.useDevelopStore.subscribe((state: DevelopState, prev: DevelopState) => {
       if (state.paramBag === prev.paramBag) return;
+      if (state.photoId) tables?.noteBag(state.photoId, state.paramBag);
       const patch = rederivePatch(state.paramBag);
       if (patch) state.setDynParams(patch);
+    }),
+    // Another window's match reaches this one as an edit, for photos open
+    // here or not: its histogram is asked for again.
+    api.events.onBroadcast((message) => {
+      if (message.type !== "catalog-records") return;
+      for (const edit of message.payload.edits) {
+        const bag = standingStep(edit)?.paramBag;
+        if (bag) tables?.noteBag(edit.photoId, bag);
+      }
     }),
   ];
 }

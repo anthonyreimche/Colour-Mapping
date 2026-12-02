@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import { encodeTableText, tableVariant } from "../src/encoding";
-import { BL_DRAWS } from "../src/grid";
 import { DEFAULT_SETTINGS, MAXN, invertHistogram, type Clusters } from "../src/model";
 import {
   STAGE_ID,
@@ -15,14 +14,25 @@ import {
   rederivePatch,
   resetPatch,
   settingsPatch,
+  usableTarget,
   type SourceAnalysis,
 } from "../src/params";
+import { initRuntime } from "../src/rt";
+import { GRID_DRAWS, fakeApi } from "./support/fake-api";
 import { VECTORS } from "./support/vectors";
+
+initRuntime(fakeApi().api);
 
 const clusters = (n: number, base: number): Clusters => ({
   mean: Array.from({ length: 2 * n }, (_, i) => base + i),
   sd: Array.from({ length: 2 * n }, (_, i) => 1 + i / 10),
   weight: Array.from({ length: n }, () => 1 / n),
+});
+
+/** Clusters as kmeans hands them: in ascending order of weight. */
+const analysed = (n: number, base: number): Clusters => ({
+  ...clusters(n, base),
+  weight: Array.from({ length: n }, (_, i) => (i + 1) / ((n * (n + 1)) / 2)),
 });
 
 const table = invertHistogram(VECTORS.histograms[0].hist);
@@ -49,6 +59,12 @@ describe("reading a bag", () => {
     expect(readEdit({ [qualified("clusters")]: Number.NaN }).clusters).toBe(3);
   });
 
+  // The stage's uniforms take the bag's values as they are, so the edit read
+  // from it does too.
+  it("keeps dominance and equalization as the stage renders them, off the slider's step", () => {
+    expect(readEdit({ [qualified("dominance")]: 50.37, [qualified("equalization")]: 49.6 })).toMatchObject({ dominance: 50.37, equalization: 49.6 });
+  });
+
   it("pads short arrays and drops ones of the wrong type", () => {
     const e = readEdit({ [qualified("sMean")]: [1, 2], [qualified("tWeight")]: "x", [qualified("sVar")]: [1, Number.NaN, 3] });
     expect(e.source.mean).toEqual([1, 2, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -71,10 +87,10 @@ describe("a match", () => {
     expect(patch[qualified("sihist")]).toBe(tableVariant(source.hist));
   });
 
-  it("keeps the photo's dominance and equalisation, and runs the smoothing", () => {
+  it("keeps the photo's dominance and equalization, and runs the smoothing", () => {
     expect(patch[qualified("dominance")]).toBeUndefined();
     expect(patch[qualified("equalization")]).toBeUndefined();
-    expect(patch[qualified("blDraws")]).toBe(BL_DRAWS);
+    expect(patch[qualified("blDraws")]).toBe(GRID_DRAWS);
   });
 
   it("writes only keys of the stage", () => {
@@ -90,19 +106,75 @@ describe("a match", () => {
   });
 });
 
+// The target is the photo's own analysis, worked out per photo and never
+// pasted. A paste or a preset brings the switch, the cluster count and a
+// source; the photo's target only counts when its last match was at that
+// count and was the match this edit was made with.
+describe("the photo's target", () => {
+  const five: SourceAnalysis = { n: 5, clusters: analysed(5, 10), hist: source.hist };
+  const three: SourceAnalysis = { n: 3, clusters: analysed(3, 30), hist: source.hist };
+  const matchedAtFive = matchPatch(DEFAULT_SETTINGS, five, analysed(5, -20));
+  const computed = (bag: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(bag).filter(([key]) => ["tMean", "tVar", "tWeight", "tKey"].some((k) => key === qualified(k))));
+  const elsewhere = matchPatch(DEFAULT_SETTINGS, three, analysed(3, 5));
+  const edit = (bag: Record<string, unknown>) => Object.fromEntries(Object.entries(bag).filter(([key]) => !(key in computed(bag))));
+  const pasted = { ...matchedAtFive, ...edit(elsewhere) };
+
+  it("counts once matched", () => {
+    expect(usableTarget(readEdit(matchedAtFive))).toBe(true);
+    expect(drawsFor(readEdit(matchedAtFive))).toBe(GRID_DRAWS);
+  });
+
+  it("doesn't count under a pasted source of another cluster count, so the paste has no effect until matched", () => {
+    const e = readEdit(pasted);
+    expect(e.clusters).toBe(3);
+    expect(usableTarget(e)).toBe(false);
+    expect(drawsFor(e)).toBe(0);
+    expect(rederivePatch({ ...pasted, [qualified("blDraws")]: GRID_DRAWS })).toEqual({ [qualified("blDraws")]: 0 });
+  });
+
+  it("doesn't count under a pasted source at the same cluster count either", () => {
+    const fiveElsewhere = matchPatch(DEFAULT_SETTINGS, { ...five, clusters: analysed(5, 40) }, analysed(5, 7));
+    const e = readEdit({ ...matchedAtFive, ...edit(fiveElsewhere) });
+    expect(e.clusters).toBe(5);
+    expect(usableTarget(e)).toBe(false);
+  });
+
+  it("counts again once matched after the paste, the match changing the edit itself", () => {
+    const rematched = { ...pasted, ...matchPatch(readEdit(pasted), three, analysed(3, -20)) };
+    expect(usableTarget(readEdit(rematched))).toBe(true);
+    expect(edit(rematched)).not.toEqual(edit(pasted));
+  });
+
+  it("names each match by its target, as a whole number a float holds exactly", () => {
+    const key = matchedAtFive[qualified("matchKey")];
+    expect(key).toBe(matchedAtFive[qualified("tKey")]);
+    expect(Number.isInteger(key) && (key as number) > 0 && (key as number) < 2 ** 24).toBe(true);
+    expect(matchPatch(DEFAULT_SETTINGS, five, analysed(5, -21))[qualified("matchKey")]).not.toBe(key);
+    expect(matchPatch({ ...DEFAULT_SETTINGS, dominance: 3 }, five, analysed(5, -20))[qualified("matchKey")]).toBe(key);
+  });
+
+  it("counts in an edit matched before the match was named, while at its cluster count", () => {
+    const { [qualified("matchKey")]: _m, [qualified("tKey")]: _t, ...older } = matchedAtFive;
+    expect(usableTarget(readEdit(older))).toBe(true);
+    expect(usableTarget(readEdit({ ...older, [qualified("clusters")]: 3 }))).toBe(false);
+    expect(usableTarget(readEdit({ ...older, [qualified("clusters")]: 5, [qualified("tWeight")]: [0.5, 0.5, 0, 0, 0] }))).toBe(false);
+  });
+});
+
 describe("the smoothing's draws", () => {
   const matched = readEdit(matchPatch(DEFAULT_SETTINGS, source, clusters(3, -20)));
 
   it("run while the transfer is on, equalises and has both sides", () => {
-    expect(drawsFor(matched)).toBe(BL_DRAWS);
+    expect(drawsFor(matched)).toBe(GRID_DRAWS);
     expect(drawsFor({ ...matched, on: false })).toBe(0);
     expect(drawsFor({ ...matched, target: { ...matched.target, weight: [0, 0, 0, 0, 0] } })).toBe(0);
   });
 
-  // darktable runs the bilateral grid only for equalisation above 0.1 %.
-  it("stop at an equalisation of 0.1 % or less", () => {
+  // darktable runs the bilateral grid only for equalization above 0.1 %.
+  it("stop at an equalization of 0.1 % or less", () => {
     expect(drawsFor({ ...matched, equalization: 0.1 })).toBe(0);
-    expect(drawsFor({ ...matched, equalization: 0.11 })).toBe(BL_DRAWS);
+    expect(drawsFor({ ...matched, equalization: 0.11 })).toBe(GRID_DRAWS);
     expect(drawsFor({ ...matched, equalization: 0 })).toBe(0);
   });
 
@@ -113,11 +185,12 @@ describe("the smoothing's draws", () => {
 
   it("are put right in a bag that disagrees, and left alone in one that agrees or isn't ours", () => {
     const bag = { ...matchPatch(DEFAULT_SETTINGS, source, clusters(3, -20)), [qualified("blDraws")]: 0 };
-    expect(rederivePatch(bag)).toEqual({ [qualified("blDraws")]: BL_DRAWS });
-    expect(rederivePatch({ ...bag, [qualified("blDraws")]: BL_DRAWS })).toBeNull();
+    expect(rederivePatch(bag)).toEqual({ [qualified("blDraws")]: GRID_DRAWS });
+    expect(rederivePatch({ ...bag, [qualified("blDraws")]: GRID_DRAWS })).toBeNull();
     expect(rederivePatch({ "other.stage.on": true })).toBeNull();
+    expect(rederivePatch({ ...bag, [qualified("equalization")]: 0.3 })).toEqual({ [qualified("blDraws")]: GRID_DRAWS });
     // A pasted switch without a target: nothing to smooth.
-    expect(rederivePatch({ [qualified("on")]: true, [qualified("blDraws")]: BL_DRAWS })).toEqual({ [qualified("blDraws")]: 0 });
+    expect(rederivePatch({ [qualified("on")]: true, [qualified("blDraws")]: GRID_DRAWS })).toEqual({ [qualified("blDraws")]: 0 });
   });
 });
 
