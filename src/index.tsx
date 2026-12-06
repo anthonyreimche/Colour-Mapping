@@ -8,8 +8,8 @@
 // textures (textures.ts), the Develop panel (Panel.tsx) and the Library's
 // "Match to colour source" (workflow.ts).
 
-import { ColourMappingPanel, resetColourMapping } from "./Panel";
-import { EXT_ID, MENU_ID, PANEL_ID, STAGE_ID, TITLE, rederivePatch, standingStep } from "./params";
+import { ColourMappingOff, ColourMappingPanel, resetColourMapping } from "./Panel";
+import { EXT_ID, MENU_ID, PANEL_ID, STAGE_ID, TITLE, qualified, readEdit, rederivePatch, settingsPatch, standingStep } from "./params";
 import { initRuntime } from "./rt";
 import type { DevelopState, SafelightAPI } from "./safelight";
 import { colourMappingStage } from "./stage";
@@ -42,6 +42,11 @@ export function activate(api: SafelightAPI): void {
     modules: ["develop"],
     onReset: resetColourMapping,
     ownsBag: [`${STAGE_ID}.`],
+    switch: {
+      param: qualified("on"),
+      patch: (_on, params) => settingsPatch(readEdit(params), []),
+      offBody: ColourMappingOff,
+    },
   });
   api.registerGridMenuItem({
     id: MENU_ID,

@@ -5,7 +5,7 @@ one photo's colour palette and its spread of tones onto another: pick a photo
 whose colours you like as the colour source, then match other photos to it. The
 method follows Reinhard et al., "Color transfer between images" (2001).
 
-Needs Safelight 3.2.9 or later.
+Needs Safelight 3.2.10 or later.
 
 ## How to use it
 
@@ -31,7 +31,9 @@ before, since the photo's own colours have to be analyzed for it first.
 
 ## The controls
 
-- **Enabled**: the transfer's switch. Match to source switches it on.
+- **The switch** in the panel's header turns the transfer on and off. While
+  it is off the panel shows only the source and match buttons; Match to
+  source switches it on.
 - **Source Clusters** and **Target Clusters**: each cluster of colours the
   analysis found, drawn as a 3 × 3 block: the cluster's average colour in the
   centre, and its spread in each direction around it. Before a photo is
@@ -43,8 +45,8 @@ before, since the photo's own colours have to be analyzed for it first.
 - **Match to reference**: shown while Reference View shows a reference photo.
   Use the reference as the colour source and match this photo to it.
 - **Clusters** (1 to 5, default 3): how many clusters of colour to find.
-  Changing it clears this photo's source and target and switches the transfer
-  off; use it before Use as source.
+  Changing it, once you let go, clears this photo's source and target and
+  switches the transfer off; use it before Use as source.
 - **Dominance** (0 to 100, default 100): how clusters pair up.
   Low values pair the nearest colours, high values pair clusters that cover a
   similar share of their photo.

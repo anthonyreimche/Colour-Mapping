@@ -1,10 +1,12 @@
-// The panel, in the order of the module it ports: the switch, the source's
-// and the target's clusters as darktable draws them, the two buttons, then
-// Clusters, Dominance and Equalization. A drag writes live and
-// commits on release, so one gesture is one undo step; the switch commits at
-// once. Moving dominance or equalization switches the transfer on, as darktable
-// does when a module's parameter changes; a new cluster count clears both
-// sides and switches it off, as darktable's does.
+// The panel, in the order of the module it ports: the source's and the
+// target's clusters as darktable draws them, the two buttons, then Clusters,
+// Dominance and Equalization. Its on/off is core's, in the
+// panel's header; while the transfer is off, core shows the match buttons
+// alone (ColourMappingOff), so a match can still switch it on. A drag writes
+// live and commits on release, so one gesture is one undo step. Moving
+// dominance or equalization switches the transfer on, as darktable does when a
+// module's parameter changes; a new cluster count clears both sides and
+// switches it off, as darktable's does, once the slider's gesture ends.
 
 import { labToCss } from "./lab";
 import { DEFAULT_SETTINGS, RANGES, noClusters, snapTo, type Clusters, type NumericSetting } from "./model";
@@ -13,8 +15,7 @@ import { React, api } from "./rt";
 import { store } from "./store";
 import { matchToReference, matchToSource, setAsSource } from "./workflow";
 
-const TIPS: Readonly<Record<"on" | NumericSetting, string>> = {
-  on: "Switch the colour transfer on or off",
+const TIPS: Readonly<Record<NumericSetting, string>> = {
   clusters: "Number of clusters to find in the photo. Changing it resets all clusters",
   dominance: "How clusters are paired. Low values: by colour proximity, high values: by colour dominance",
   equalization: "Level of histogram equalization: how far the photo's tones move toward the source's",
@@ -67,64 +68,18 @@ function write(next: Edit, keys: readonly ("on" | NumericSetting)[]): void {
 
 const commit = (what: string) => void develop().commitEdit(`${TITLE}: ${what}`);
 
-export function ColourMappingPanel() {
-  const { Slider } = api.components;
-  const { Button, Field, Row, Stack, Toggle } = api.ui;
-  const bag = api.stores.useDevelopStore((s) => s.paramBag);
+/** "Use as source", "Match to source" and, for another photo picked as the
+ *  reference, "Match to reference": the panel's own and, while the transfer is
+ *  off, all it shows. */
+function SourceButtons() {
+  const { Button, Row } = api.ui;
   const photoId = api.stores.useDevelopStore((s) => s.photoId);
   const source = store()((s) => s.source);
   const busy = store()((s) => s.busy);
   const reference = store()((s) => s.reference);
-  const e = readEdit(bag);
-  const matched = e.source.weight.some((w) => w > 0);
-
-  const slider = (key: NumericSetting, onChange: (v: number) => void) => {
-    const range = RANGES[key];
-    return (
-      <Slider
-        key={key}
-        label={LABELS[key]}
-        title={TIPS[key]}
-        value={snapTo(key, e[key])}
-        min={range.min}
-        max={range.max}
-        step={range.step}
-        defaultValue={DEFAULT_SETTINGS[key]}
-        onChange={onChange}
-        onCommit={() => commit(LABELS[key].toLowerCase())}
-      />
-    );
-  };
-
-  const setting = (key: "dominance" | "equalization") => (v: number) => {
-    const now = readEdit(develop().paramBag);
-    write({ ...now, [key]: snapTo(key, v), on: true }, [key, "on"]);
-  };
-
-  const setClusters = (v: number) => {
-    const n = snapTo("clusters", v);
-    if (n !== readEdit(develop().paramBag).clusters) develop().setDynParams(clustersPatch(n));
-  };
-
   const matchTip = source ? `Analyze this photo and match its colours to ${source.name}` : "Use a photo as the colour source first";
-
   return (
-    <Stack gap={6} style={{ padding: 12 }}>
-      <Toggle
-        checked={e.on}
-        label={LABELS.on}
-        title={TIPS.on}
-        onChange={(checked) => {
-          write({ ...readEdit(develop().paramBag), on: checked }, ["on"]);
-          commit(checked ? "on" : "off");
-        }}
-      />
-      <Field label="Source Clusters">
-        <Swatches clusters={matched || !source ? e.source : source.clusters} n={matched || !source ? e.clusters : source.n} title={SOURCE_TIP} />
-      </Field>
-      <Field label="Target Clusters">
-        <Swatches clusters={usableTarget(e) ? e.target : NONE} n={e.clusters} title={TARGET_TIP} />
-      </Field>
+    <>
       <Row gap={6} wrap>
         <Button
           size="sm"
@@ -150,8 +105,74 @@ export function ColourMappingPanel() {
           Match to reference
         </Button>
       )}
+    </>
+  );
+}
+
+/** What the panel shows while the transfer is off (PanelContribution.switch.offBody). */
+export function ColourMappingOff() {
+  const { Stack } = api.ui;
+  return (
+    <Stack gap={6} style={{ padding: 12 }}>
+      <SourceButtons />
+    </Stack>
+  );
+}
+
+export function ColourMappingPanel() {
+  const { Slider } = api.components;
+  const { Field, Stack } = api.ui;
+  const bag = api.stores.useDevelopStore((s) => s.paramBag);
+  const source = store()((s) => s.source);
+  const [pendingClusters, setPendingClusters] = React.useState<number | null>(null);
+  const e = readEdit(bag);
+  const matched = e.source.weight.some((w) => w > 0);
+
+  const slider = (key: NumericSetting, onChange: (v: number) => void, onCommit: () => void = () => commit(LABELS[key].toLowerCase())) => {
+    const range = RANGES[key];
+    return (
+      <Slider
+        key={key}
+        label={LABELS[key]}
+        title={TIPS[key]}
+        value={key === "clusters" && pendingClusters !== null ? pendingClusters : snapTo(key, e[key])}
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        defaultValue={DEFAULT_SETTINGS[key]}
+        onChange={onChange}
+        onCommit={onCommit}
+      />
+    );
+  };
+
+  const setting = (key: "dominance" | "equalization") => (v: number) => {
+    const now = readEdit(develop().paramBag);
+    write({ ...now, [key]: snapTo(key, v), on: true }, [key, "on"]);
+  };
+
+  // A new count switches the transfer off, and core then shows the off
+  // content in place of this body, so it is written only once the gesture
+  // ends rather than unmounting the slider under the pointer.
+  const commitClusters = () => {
+    const n = pendingClusters;
+    setPendingClusters(null);
+    if (n === null || n === readEdit(develop().paramBag).clusters) return;
+    develop().setDynParams(clustersPatch(n));
+    commit(LABELS.clusters.toLowerCase());
+  };
+
+  return (
+    <Stack gap={6} style={{ padding: 12 }}>
+      <Field label="Source Clusters">
+        <Swatches clusters={matched || !source ? e.source : source.clusters} n={matched || !source ? e.clusters : source.n} title={SOURCE_TIP} />
+      </Field>
+      <Field label="Target Clusters">
+        <Swatches clusters={usableTarget(e) ? e.target : NONE} n={e.clusters} title={TARGET_TIP} />
+      </Field>
+      <SourceButtons />
       <Stack gap={2}>
-        {slider("clusters", setClusters)}
+        {slider("clusters", (v) => setPendingClusters(snapTo("clusters", v)), commitClusters)}
         {slider("dominance", setting("dominance"))}
         {slider("equalization", setting("equalization"))}
       </Stack>

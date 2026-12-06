@@ -8,7 +8,7 @@ import { encodeTable } from "../src/encoding";
 import { activate, deactivate } from "../src/index";
 import { labToCss } from "../src/lab";
 import { DEFAULT_SETTINGS, MAXN } from "../src/model";
-import { ColourMappingPanel } from "../src/Panel";
+import { ColourMappingOff, ColourMappingPanel } from "../src/Panel";
 import { SIHIST, STAGE_ID, THIST, THIST_DATA, clustersPatch, matchPatch, qualified, readEdit } from "../src/params";
 import { React } from "../src/rt";
 import { SOURCE_SETTING, store, type AppSource } from "../src/store";
@@ -22,14 +22,14 @@ async function sourceOf(photoId: string, name: string, n = 3): Promise<AppSource
   return { ...asSource(n, await analyseFrame(sourceFrame, n)), photoId, name };
 }
 
-function setup(bag: Record<string, unknown> = {}) {
+function setup(bag: Record<string, unknown> = {}, Body: React.ComponentType = ColourMappingPanel) {
   const rig = fakeApi([
     { id: "photo-1", filename: "IMG_0001.CR3" },
     { id: "photo-2", filename: "IMG_0002.CR3" },
   ]);
-  rig.open("photo-1", bag);
+  rig.open("photo-1", { [qualified("on")]: true, ...bag });
   activate(rig.api);
-  const view = render(<ColourMappingPanel />);
+  const view = render(<Body />);
   const slider = (label: string) => {
     const s = rig.sliders(view.container).find((x) => x.label === label);
     if (!s) throw new Error(`no slider ${label}`);
@@ -47,7 +47,7 @@ afterEach(() => {
 describe("ColourMappingPanel", () => {
   it("shows darktable's controls in its order, at the defaults", () => {
     const { rig, view } = setup();
-    expect(view.getByLabelText("Enabled")).not.toBeNull();
+    expect(view.queryByRole("switch")).toBeNull();
     expect([...view.container.querySelectorAll("[data-field] > span")].map((el) => el.textContent)).toEqual(["Source Clusters", "Target Clusters"]);
     expect(view.getAllByRole("button").map((b) => b.textContent)).toEqual(["Use as source", "Match to source"]);
     expect(rig.sliders(view.container).map((s) => [s.label, s.value, s.min, s.max, s.step, s.defaultValue])).toEqual([
@@ -91,7 +91,7 @@ describe("ColourMappingPanel", () => {
   it("explains every control in a tooltip, in Canadian spelling, naming no other program", () => {
     const { view } = setup();
     const tips = [...view.container.querySelectorAll("[title]")].map((el) => el.getAttribute("title") ?? "");
-    expect(tips.length).toBeGreaterThanOrEqual(8);
+    expect(tips.length).toBeGreaterThanOrEqual(7);
     for (const tip of tips) {
       expect(tip.length).toBeGreaterThan(10);
       expect(tip).not.toMatch(/darktable|color|analyse|equalis/i);
@@ -113,7 +113,6 @@ describe("ColourMappingPanel", () => {
       ["Dominance", "How clusters are paired. Low values: by colour proximity, high values: by colour dominance"],
       ["Equalization", "Level of histogram equalization: how far the photo's tones move toward the source's"],
     ]);
-    expect(view.getByLabelText("Enabled").closest("label")?.title).toBe("Switch the colour transfer on or off");
     for (const el of view.container.querySelectorAll("[data-slider], label")) expect(el.parentElement?.hasAttribute("title")).toBe(false);
   });
 
@@ -202,6 +201,16 @@ describe("ColourMappingPanel", () => {
     expect(store().getState().source).toBeNull();
   });
 
+  it("matches while off, from what the panel shows then, ending with the transfer on in one undo step", async () => {
+    const { rig, button, edit } = setup({ [qualified("on")]: false }, ColourMappingOff);
+    const source = await sourceOf("photo-2", "IMG_0002.CR3");
+    act(() => rig.setSetting(SOURCE_SETTING, source));
+    rig.frames.set("photo-1", targetFrame);
+    fireEvent.click(button("Match to source"));
+    await waitFor(() => expect(rig.commits).toEqual(["Colour Mapping: match to source"]));
+    expect(edit().on).toBe(true);
+  });
+
   it("matches the photo to the source as one undo step, its histogram in the photo's data", async () => {
     const { rig, button, edit } = setup({ [qualified("dominance")]: 40 });
     const source = await sourceOf("photo-2", "IMG_0002.CR3");
@@ -241,12 +250,31 @@ describe("ColourMappingPanel", () => {
 
   it("resets the source and the target and switches off when the cluster count changes", () => {
     const { rig, slider } = setup({ [qualified("on")]: true, [qualified("sWeight")]: [0.5, 0.5, 0, 0, 0] });
-    act(() => slider("Clusters").onChange(5));
-    expect(rig.develop().paramBag).toMatchObject(clustersPatch(5));
+    act(() => slider("Clusters").onChange(4));
     act(() => slider("Clusters").onChange(5.2));
     act(() => slider("Clusters").onCommit?.());
+    expect(rig.develop().paramBag).toMatchObject(clustersPatch(5));
     expect(rig.commits).toEqual(["Colour Mapping: clusters"]);
     expect(readEdit(rig.develop().paramBag).source.weight).toEqual(new Array(MAXN).fill(0));
+  });
+
+  // The new count switches the transfer off, and core then shows the panel's
+  // off content in place of the sliders, so it is written when the gesture ends.
+  it("keeps the Clusters slider under the pointer until its gesture ends, then writes the new count", () => {
+    const { rig, slider } = setup({ [qualified("on")]: true, [qualified("sWeight")]: [0.5, 0.5, 0, 0, 0] });
+    act(() => slider("Clusters").onChange(5));
+    expect(slider("Clusters").value).toBe(5);
+    expect(readEdit(rig.develop().paramBag)).toMatchObject({ on: true, clusters: 3 });
+    act(() => slider("Clusters").onCommit?.());
+    expect(readEdit(rig.develop().paramBag)).toMatchObject({ on: false, clusters: 5 });
+    expect(rig.commits).toEqual(["Colour Mapping: clusters"]);
+  });
+
+  it("makes no step for a Clusters gesture that ends where it began", () => {
+    const { rig, slider } = setup();
+    act(() => slider("Clusters").onChange(3));
+    act(() => slider("Clusters").onCommit?.());
+    expect(rig.commits).toEqual([]);
   });
 
   it("switches the transfer on with dominance or equalization, one undo step a drag", () => {
@@ -284,13 +312,12 @@ describe("ColourMappingPanel", () => {
     expect(rig.develop().paramBag[qualified("blDraws")]).toBe(GRID_DRAWS);
   });
 
-  it("switches the transfer on and off as one undo step each", () => {
-    const { rig, view, edit } = setup();
-    fireEvent.click(view.getByLabelText("Enabled"));
-    expect(edit().on).toBe(true);
-    fireEvent.click(view.getByLabelText("Enabled"));
-    expect(edit().on).toBe(false);
-    expect(rig.commits).toEqual(["Colour Mapping: on", "Colour Mapping: off"]);
+  it("shows only the source and match buttons while it is off, inset as the panel is", () => {
+    const { rig, view } = setup({ [qualified("on")]: false }, ColourMappingOff);
+    expect(rig.sliders(view.container)).toEqual([]);
+    expect(view.getAllByRole("button").map((b) => b.textContent)).toEqual(["Use as source", "Match to source"]);
+    expect(view.container.querySelectorAll("[data-field]")).toHaveLength(0);
+    expect((view.container.firstElementChild as HTMLElement).style.padding).toBe("12px");
   });
 
   it("resets to the defaults with nothing analysed, from the panel's header", async () => {

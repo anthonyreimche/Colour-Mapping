@@ -7,7 +7,7 @@ import pkg from "../package.json";
 import { encodeTableText } from "../src/encoding";
 import { activate, deactivate } from "../src/index";
 import { invertHistogram, kmeans } from "../src/model";
-import { ColourMappingPanel } from "../src/Panel";
+import { ColourMappingOff, ColourMappingPanel } from "../src/Panel";
 import { EXT_ID, MENU_ID, PANEL_ID, SIHIST, STAGE_ID, THIST, matchPatch, qualified } from "../src/params";
 import { DEFAULT_SETTINGS } from "../src/model";
 import { SOURCE_SETTING, store, type AppSource } from "../src/store";
@@ -34,10 +34,21 @@ describe("activate", () => {
       { id: PANEL_ID, title: "Colour Mapping", component: ColourMappingPanel, defaultDock: { module: "develop" }, ownsBag: [`${STAGE_ID}.`] },
     ]);
     expect(rig.panels[0].mask).toBeUndefined();
+    expect(rig.panels[0].switch).toMatchObject({ param: qualified("on"), offBody: ColourMappingOff });
     expect(rig.menuItems.map((m) => m.id)).toEqual([MENU_ID]);
     deactivate();
     expect(rig.unregistered).toEqual([STAGE_ID]);
     expect([...rig.providers.values()]).toEqual([null, null]);
+  });
+
+  it("switches the transfer with its draw count in the same step, from the panel's header", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    const patch = rig.panels[0].switch?.patch;
+    const matched = matchPatch(DEFAULT_SETTINGS, SOURCE, SOURCE.clusters);
+    expect(patch?.(false, { ...matched, [qualified("on")]: false })).toEqual({ [qualified("blDraws")]: 0 });
+    expect(patch?.(true, matched)).toEqual({ [qualified("blDraws")]: GRID_DRAWS });
+    deactivate();
   });
 
   it("offers the grid's match only once there is a colour source, and counts a selection", () => {
@@ -112,8 +123,8 @@ describe("activate", () => {
   // The kit controls' title and core's bilateral grid pass came in 3.2.9.
   it("keeps the manifest and package versions in step, and needs the core its API calls came in", () => {
     expect(pkg.version).toBe(manifest.version);
-    expect(manifest.version).toBe("1.1.2");
-    expect(manifest.minAppVersion).toBe("3.2.9");
+    expect(manifest.version).toBe("1.2.0");
+    expect(manifest.minAppVersion).toBe("3.2.10");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.keywords).toContain("safelight-extension");
   });
