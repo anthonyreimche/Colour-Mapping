@@ -42,7 +42,7 @@ export interface FakeDevelop {
   params: DevelopParams;
   paramBag: Bag;
   setDynParams(patch: Bag): void;
-  commitEdit(label: string): Promise<void>;
+  commitEdit(label: string, options?: { detail?: string }): Promise<void>;
 }
 
 export interface Notice extends NoticeOptions {
@@ -60,6 +60,8 @@ export interface Rig {
   prepared: [string, string, string][];
   /** Undo steps of the open photo, in order. */
   commits: string[];
+  /** The detail each commit gave, by commit order; undefined where none. */
+  details: (string | undefined)[];
   settings: Map<string, unknown>;
   photoData: Map<string, Uint8Array>;
   /** Every photo-data read, as photoId/key. */
@@ -123,6 +125,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
   const dropped: [string, string, string | undefined][] = [];
   const prepared: [string, string, string][] = [];
   const commits: string[] = [];
+  const details: (string | undefined)[] = [];
   const settings = new Map<string, unknown>();
   const settingWatchers = new Set<(key: string, value: unknown) => void>();
   const photoData = new Map<string, Uint8Array>();
@@ -144,7 +147,10 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     params: PARAMS,
     paramBag: {},
     setDynParams: (patch) => set((s) => ({ paramBag: { ...s.paramBag, ...patch } })),
-    commitEdit: async (label) => void commits.push(label),
+    commitEdit: async (label, options) => {
+      commits.push(label);
+      details.push(options?.detail);
+    },
   }));
   const catalog = create<{ photos: Partial<CatalogPhoto>[] }>()(() => ({ photos }));
 
@@ -187,6 +193,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     dropped,
     prepared,
     commits,
+    details,
     settings,
     photoData,
     reads,

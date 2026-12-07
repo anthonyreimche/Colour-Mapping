@@ -6,7 +6,7 @@
 
 import { GRID_HELPERS, GRID_SLICE, GRID_VALUE, INLINE_GLSL, INLINE_HELPERS } from "./glsl";
 import { DEFAULT_SETTINGS, HISTN, MAXN, RANGES, SIGMA_R, SIGMA_S } from "./model";
-import { DATA_KEYS, DRAWS_KEY, LABELS, MATCH_KEY, NO_KEY, SIHIST, SOURCE_KEYS, STAGE_ID, TARGET_KEY, TARGET_KEYS, THIST } from "./params";
+import { DATA_KEYS, DRAWS_KEY, LABELS, MATCH_KEY, NO_KEY, drawsFor, readEdit, SIHIST, SOURCE_KEYS, STAGE_ID, TARGET_KEY, TARGET_KEYS, THIST } from "./params";
 import { api } from "./rt";
 import type { ProcessingStageContribution, TextureRequirement, UniformDeclaration } from "./safelight";
 
@@ -36,7 +36,7 @@ export const UNIFORMS: UniformDeclaration[] = [
   { key: "clusters", glslType: "int", default: DEFAULT_SETTINGS.clusters, range: { ...RANGES.clusters }, label: LABELS.clusters },
   { key: "dominance", glslType: "float", default: DEFAULT_SETTINGS.dominance, range: { ...RANGES.dominance }, label: LABELS.dominance },
   equalization,
-  { key: DRAWS_KEY, glslType: "int", default: 0 },
+  { key: DRAWS_KEY, glslType: "int", default: 0, computed: true },
   { key: MATCH_KEY, glslType: "float", default: NO_KEY },
   ...clusterArrays(SOURCE_KEYS, "Source", false),
   ...clusterArrays(TARGET_KEYS, "Target", true),
@@ -75,5 +75,6 @@ export function colourMappingStage(): ProcessingStageContribution {
     ],
     dormantWhen: { on: false },
     dataKeys: [...DATA_KEYS],
+    computeUniforms: ({ paramBag }) => ({ [DRAWS_KEY]: drawsFor(readEdit(paramBag)) }),
   };
 }

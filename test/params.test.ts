@@ -18,6 +18,7 @@ import {
   type SourceAnalysis,
 } from "../src/params";
 import { initRuntime } from "../src/rt";
+import { colourMappingStage } from "../src/stage";
 import { GRID_DRAWS, fakeApi } from "./support/fake-api";
 import { VECTORS } from "./support/vectors";
 
@@ -110,6 +111,30 @@ describe("a match", () => {
 // pasted. A paste or a preset brings the switch, the cluster count and a
 // source; the photo's target only counts when its last match was at that
 // count and was the match this edit was made with.
+describe("the draw count for a photo that was never opened in Develop", () => {
+  const input = (paramBag: Record<string, unknown>) => ({
+    photo: { id: "p" } as never,
+    paramBag,
+    sourceSize: { width: 6000, height: 4000 },
+    readSourceSample: async () => null,
+  });
+  const draws = async (bag: Record<string, unknown>) => colourMappingStage().computeUniforms?.(input(bag));
+  const matched = matchPatch(DEFAULT_SETTINGS, { n: 5, clusters: analysed(5, 10), hist: source.hist }, analysed(5, -20));
+
+  it("is what the stored match needs, whatever draw count is stored", async () => {
+    expect(await draws({ ...matched, [qualified("blDraws")]: 0 })).toEqual({ blDraws: GRID_DRAWS });
+  });
+
+  it("is nothing for a paste that brought the edit without this photo's target", async () => {
+    const { [qualified("tMean")]: _m, [qualified("tVar")]: _v, [qualified("tWeight")]: _w, [qualified("tKey")]: _k, ...edit } = matched;
+    expect(await draws({ ...edit, [qualified("blDraws")]: GRID_DRAWS })).toEqual({ blDraws: 0 });
+  });
+
+  it("is nothing for a photo with no edit", async () => {
+    expect(await draws({})).toEqual({ blDraws: 0 });
+  });
+});
+
 describe("the photo's target", () => {
   const five: SourceAnalysis = { n: 5, clusters: analysed(5, 10), hist: source.hist };
   const three: SourceAnalysis = { n: 3, clusters: analysed(3, 30), hist: source.hist };

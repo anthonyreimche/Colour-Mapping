@@ -66,7 +66,7 @@ function write(next: Edit, keys: readonly ("on" | NumericSetting)[]): void {
   develop().setDynParams(settingsPatch(next, keys));
 }
 
-const commit = (what: string) => void develop().commitEdit(`${TITLE}: ${what}`);
+const commit = (what: string, detail?: string) => void develop().commitEdit(`${TITLE}: ${what}`, detail === undefined ? undefined : { detail });
 
 /** "Use as source", "Match to source" and, for another photo picked as the
  *  reference, "Match to reference": the panel's own and, while the transfer is
@@ -128,6 +128,8 @@ export function ColourMappingPanel() {
   const e = readEdit(bag);
   const matched = e.source.weight.some((w) => w > 0);
 
+  const switchedOn = React.useRef(false);
+
   const slider = (key: NumericSetting, onChange: (v: number) => void, onCommit: () => void = () => commit(LABELS[key].toLowerCase())) => {
     const range = RANGES[key];
     return (
@@ -148,6 +150,7 @@ export function ColourMappingPanel() {
 
   const setting = (key: "dominance" | "equalization") => (v: number) => {
     const now = readEdit(develop().paramBag);
+    if (!now.on) switchedOn.current = true;
     write({ ...now, [key]: snapTo(key, v), on: true }, [key, "on"]);
   };
 
@@ -159,7 +162,7 @@ export function ColourMappingPanel() {
     setPendingClusters(null);
     if (n === null || n === readEdit(develop().paramBag).clusters) return;
     develop().setDynParams(clustersPatch(n));
-    commit(LABELS.clusters.toLowerCase());
+    commit(LABELS.clusters.toLowerCase(), `${LABELS.clusters} ${n} · transfer off`);
   };
 
   return (
@@ -173,8 +176,13 @@ export function ColourMappingPanel() {
       <SourceButtons />
       <Stack gap={2}>
         {slider("clusters", (v) => setPendingClusters(snapTo("clusters", v)), commitClusters)}
-        {slider("dominance", setting("dominance"))}
-        {slider("equalization", setting("equalization"))}
+        {(["dominance", "equalization"] as const).map((key) =>
+          slider(key, setting(key), () => {
+            const started = switchedOn.current;
+            switchedOn.current = false;
+            commit(LABELS[key].toLowerCase(), started ? `${LABELS[key]} ${readEdit(develop().paramBag)[key]} · transfer on` : undefined);
+          }),
+        )}
       </Stack>
     </Stack>
   );
@@ -183,5 +191,6 @@ export function ColourMappingPanel() {
 /** The panel header's reset: the defaults, nothing analyzed, off. */
 export function resetColourMapping(): void {
   develop().setDynParams(resetPatch());
-  commit("reset");
+  const { clusters, dominance, equalization } = DEFAULT_SETTINGS;
+  commit("reset", `${LABELS.clusters} ${clusters} · ${LABELS.dominance} ${dominance} · ${LABELS.equalization} ${equalization} · transfer off`);
 }

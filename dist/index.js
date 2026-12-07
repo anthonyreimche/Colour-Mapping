@@ -108,27 +108,27 @@ function _(e, t) {
 	let n = g[e], r = Math.min(Math.max(t, n.min), n.max);
 	return Math.round((r - n.min) / n.step) * n.step + n.min;
 }
-var v = Math.fround, y = 34028234663852886e22, ee = (e, t, n) => e > n ? n : e < t ? t : e, te = 625341585;
-function ne() {
-	let e = te;
+var v = Math.fround, ee = 34028234663852886e22, te = (e, t, n) => e > n ? n : e < t ? t : e, ne = 625341585;
+function re() {
+	let e = ne;
 	return () => {
 		e = e + 1831565813 >>> 0;
 		let t = Math.imul(e ^ e >>> 15, e | 1) >>> 0;
 		return t = (t ^ t + Math.imul(t ^ t >>> 7, t | 61)) >>> 0, t = (t ^ t >>> 14) >>> 0, (t >>> 8) * 2 ** -24;
 	};
 }
-function re(e, t, n = 4) {
+function ie(e, t, n = 4) {
 	let r = new Int32Array(m);
 	for (let i = 0; i < t; i++) {
-		let t = Math.trunc(ee(m * v(e[i * n]) / 100, 0, 2047));
+		let t = Math.trunc(te(m * v(e[i * n]) / 100, 0, 2047));
 		r[t]++;
 	}
 	for (let e = 1; e < m; e++) r[e] += r[e - 1];
 	let i = v(m / v(r[2047]));
-	for (let e = 0; e < m; e++) r[e] = Math.trunc(ee(v(v(r[e]) * i), 0, 2047));
+	for (let e = 0; e < m; e++) r[e] = Math.trunc(te(v(v(r[e]) * i), 0, 2047));
 	return r;
 }
-function ie(e) {
+function ae(e) {
 	let t = new Int32Array(m), n = 31;
 	for (let e = 0; e <= n; e++) t[e] = e;
 	for (let r = n + 1; r < m; r++) for (let i = n; i < m; i++) if (e[i] >= r) {
@@ -137,18 +137,18 @@ function ie(e) {
 	}
 	return t;
 }
-function* ae(e, t, n, r = 4) {
-	let i = new Float32Array(2 * n), a = new Float32Array(2 * n), o = new Float32Array(n), s = new Float32Array(2 * n), c = new Float32Array(2 * n), l = new Int32Array(n), u = y, d = y, f = -34028234663852886e22, p = -34028234663852886e22;
+function* oe(e, t, n, r = 4) {
+	let i = new Float32Array(2 * n), a = new Float32Array(2 * n), o = new Float32Array(n), s = new Float32Array(2 * n), c = new Float32Array(2 * n), l = new Int32Array(n), u = ee, d = ee, f = -34028234663852886e22, p = -34028234663852886e22;
 	for (let n = 0; n < t; n++) {
 		let t = e[n * r + 1], i = e[n * r + 2];
 		t < u && (u = t), t > f && (f = t), i < d && (d = i), i > p && (p = i);
 	}
-	let m = ne();
+	let m = re();
 	for (let e = 0; e < n; e++) i[2 * e] = v(v(.9) * v(u + v(v(f - u) * m()))), i[2 * e + 1] = v(v(.9) * v(d + v(v(p - d) * m())));
 	for (let u = 0; u < 40; u++) {
 		s.fill(0), c.fill(0), l.fill(0);
 		for (let a = 0; a < t; a++) {
-			let t = e[a * r + 1], o = e[a * r + 2], u = y, d = 0;
+			let t = e[a * r + 1], o = e[a * r + 2], u = ee, d = 0;
 			for (let e = 0; e < n; e++) {
 				let n = v(t - i[2 * e]), r = v(o - i[2 * e + 1]), a = v(v(n * n) + v(r * r));
 				a < u && (u = a, d = e);
@@ -182,7 +182,7 @@ function* ae(e, t, n, r = 4) {
 		weight: h.map((e) => e.weight)
 	};
 }
-var oe = () => ({
+var se = () => ({
 	mean: Array(10).fill(0),
 	sd: Array(10).fill(0),
 	weight: [
@@ -192,10 +192,10 @@ var oe = () => ({
 		,
 		,
 	].fill(0)
-}), se = (e, t) => e.weight[t - 1] > 0 && e.weight.every((e, n) => n < t || e === 0);
+}), ce = (e, t) => e.weight[t - 1] > 0 && e.weight.every((e, n) => n < t || e === 0);
 //#endregion
 //#region src/encoding.ts
-function ce(e) {
+function le(e) {
 	if (e.length !== 2048) throw Error(`a table has ${m} entries, not ${e.length}`);
 	let t = [], n = 0;
 	for (let r = 0; r < m; r++) {
@@ -207,7 +207,7 @@ function ce(e) {
 	}
 	return Uint8Array.from(t);
 }
-function b(e) {
+function ue(e) {
 	let t = new Int32Array(m), n = 0, r = 0;
 	for (let i = 0; i < m; i++) {
 		let a = 0, o = 0;
@@ -221,12 +221,12 @@ function b(e) {
 	}
 	return n === e.length ? t : null;
 }
-function le(e) {
+function de(e) {
 	let t = "";
-	for (let n of ce(e)) t += String.fromCharCode(n);
+	for (let n of le(e)) t += String.fromCharCode(n);
 	return btoa(t);
 }
-function x(e) {
+function y(e) {
 	if (typeof e != "string" || e.length === 0) return null;
 	let t;
 	try {
@@ -234,18 +234,18 @@ function x(e) {
 	} catch {
 		return null;
 	}
-	return b(Uint8Array.from(t, (e) => e.charCodeAt(0)));
+	return ue(Uint8Array.from(t, (e) => e.charCodeAt(0)));
 }
-function S(e, t = 2166136261) {
+function b(e, t = 2166136261) {
 	let n = t;
 	for (let t = 0; t < e.length; t++) n = Math.imul(n ^ e.charCodeAt(t), 16777619) >>> 0;
 	return n;
 }
-function C(e) {
+function x(e) {
 	let t = (e) => e.toString(16).padStart(8, "0");
-	return `s${t(S(e, 2166136261))}${t(S(e, 84696351))}`;
+	return `s${t(b(e, 2166136261))}${t(b(e, 84696351))}`;
 }
-function ue(e, t) {
+function fe(e, t) {
 	let n = new Float32Array(m);
 	for (let t = 0; t < m; t++) n[t] = (e[t] + 1) / m;
 	return {
@@ -258,91 +258,91 @@ function ue(e, t) {
 }
 //#endregion
 //#region src/rt.ts
-var w, T;
-function de(e) {
-	T = e, w = e.react;
+var S, C;
+function pe(e) {
+	C = e, S = e.react;
 }
 //#endregion
 //#region src/params.ts
-var E = "colour-mapping", D = `${E}.lab`, fe = `${E}.panel`, pe = `${E}.match`, O = "Colour Mapping", me = [
+var w = "colour-mapping", T = `${w}.lab`, me = `${w}.panel`, he = `${w}.match`, E = "Colour Mapping", ge = [
 	"on",
 	"clusters",
 	"dominance",
 	"equalization"
-], he = [
+], _e = [
 	"clusters",
 	"dominance",
 	"equalization"
-], k = "blDraws", A = "matchKey", j = "tKey", M = {
+], D = "blDraws", O = "matchKey", k = "tKey", A = {
 	mean: "sMean",
 	sd: "sVar",
 	weight: "sWeight"
-}, N = {
+}, j = {
 	mean: "tMean",
 	sd: "tVar",
 	weight: "tWeight"
-}, P = "sourceHist", F = "sihist", I = "thist", ge = [P, F], L = "thist", _e = "analysis", R = {
+}, M = "sourceHist", N = "sihist", P = "thist", ve = [M, N], F = "thist", ye = "analysis", I = {
 	on: "Enabled",
 	clusters: "Clusters",
 	dominance: "Dominance",
 	equalization: "Equalization"
-}, z = (e) => `${D}.${e}`, B = (e) => typeof e == "number" && Number.isFinite(e);
-function V(e, t) {
+}, L = (e) => `${T}.${e}`, R = (e) => typeof e == "number" && Number.isFinite(e);
+function be(e, t) {
 	let n = Array(t).fill(0);
 	if (!Array.isArray(e)) return n;
 	for (let r = 0; r < t && r < e.length; r++) {
 		let t = e[r];
-		B(t) && (n[r] = t);
+		R(t) && (n[r] = t);
 	}
 	return n;
 }
-var ve = (e, t) => ({
-	mean: V(e[z(t.mean)], 10),
-	sd: V(e[z(t.sd)], 10),
-	weight: V(e[z(t.weight)], 5)
+var xe = (e, t) => ({
+	mean: be(e[L(t.mean)], 10),
+	sd: be(e[L(t.sd)], 10),
+	weight: be(e[L(t.weight)], 5)
 });
-function H(e) {
-	let t = { ...h }, n = e[z("on")];
-	typeof n == "boolean" ? t.on = n : B(n) && (t.on = n >= .5);
-	for (let n of he) {
-		let r = e[z(n)];
-		B(r) && (t[n] = n === "clusters" ? _(n, r) : Math.min(Math.max(r, g[n].min), g[n].max));
+function z(e) {
+	let t = { ...h }, n = e[L("on")];
+	typeof n == "boolean" ? t.on = n : R(n) && (t.on = n >= .5);
+	for (let n of _e) {
+		let r = e[L(n)];
+		R(r) && (t[n] = n === "clusters" ? _(n, r) : Math.min(Math.max(r, g[n].min), g[n].max));
 	}
-	let r = e[z(P)], i = (t) => {
-		let n = e[z(t)];
-		return B(n) ? n : -1;
+	let r = e[L(M)], i = (t) => {
+		let n = e[L(t)];
+		return R(n) ? n : -1;
 	};
 	return {
 		...t,
-		source: ve(e, M),
-		target: ve(e, N),
+		source: xe(e, A),
+		target: xe(e, j),
 		sourceHist: typeof r == "string" ? r : "",
-		matchKey: i(A),
-		targetKey: i(j)
+		matchKey: i(O),
+		targetKey: i(k)
 	};
 }
-function ye(e) {
+function Se(e) {
 	return !e || e.stack.length === 0 ? null : e.stack[Math.min(Math.max(e.currentIndex, 0), e.stack.length - 1)];
 }
-var U = (e) => H(e).target.weight.some((e) => e > 0), be = (e) => S(JSON.stringify([
+var B = (e) => z(e).target.weight.some((e) => e > 0), Ce = (e) => b(JSON.stringify([
 	e.mean,
 	e.sd,
 	e.weight
-])) % (2 ** 24 - 1) + 1, xe = (e) => se(e.target, e.clusters) && (e.matchKey < 0 || e.matchKey === e.targetKey), Se = (e) => se(e.source, e.clusters), Ce = (e) => Math.fround(e / 100) > Math.fround(.001), we = (e) => e.on && Ce(e.equalization) && Se(e) && xe(e) ? T.develop.passes.bilateralGridDraws(50, 8) : 0, Te = (e, t) => Array.from({ length: t }, (t, n) => n < e.length ? e[n] : 0);
-function W(e, t) {
+])) % (2 ** 24 - 1) + 1, we = (e) => ce(e.target, e.clusters) && (e.matchKey < 0 || e.matchKey === e.targetKey), Te = (e) => ce(e.source, e.clusters), Ee = (e) => Math.fround(e / 100) > Math.fround(.001), V = (e) => e.on && Ee(e.equalization) && Te(e) && we(e) ? C.develop.passes.bilateralGridDraws(50, 8) : 0, De = (e, t) => Array.from({ length: t }, (t, n) => n < e.length ? e[n] : 0);
+function H(e, t) {
 	return {
-		[z(t.mean)]: Te(e.mean, 10),
-		[z(t.sd)]: Te(e.sd, 10),
-		[z(t.weight)]: Te(e.weight, 5)
+		[L(t.mean)]: De(e.mean, 10),
+		[L(t.sd)]: De(e.sd, 10),
+		[L(t.weight)]: De(e.weight, 5)
 	};
 }
-function Ee(e, t) {
+function Oe(e, t) {
 	let n = {};
-	for (let r of t) n[z(r)] = e[r];
-	return n[z(k)] = we(e), n;
+	for (let r of t) n[L(r)] = e[r];
+	return n[L(D)] = V(e), n;
 }
-function G(e, t, n) {
-	let r = be(n), i = {
+function U(e, t, n) {
+	let r = Ce(n), i = {
 		...e,
 		on: !0,
 		clusters: t.n,
@@ -353,63 +353,63 @@ function G(e, t, n) {
 		targetKey: r
 	};
 	return {
-		[z("on")]: !0,
-		[z("clusters")]: t.n,
-		...W(t.clusters, M),
-		[z(P)]: t.hist,
-		[z(F)]: C(t.hist),
-		...W(n, N),
-		[z(A)]: r,
-		[z(j)]: r,
-		[z(k)]: we(i)
+		[L("on")]: !0,
+		[L("clusters")]: t.n,
+		...H(t.clusters, A),
+		[L(M)]: t.hist,
+		[L(N)]: x(t.hist),
+		...H(n, j),
+		[L(O)]: r,
+		[L(k)]: r,
+		[L(D)]: V(i)
 	};
 }
-var De = {
+var ke = {
 	mean: [],
 	sd: [],
 	weight: []
 };
-function Oe(e) {
+function Ae(e) {
 	return {
-		[z("clusters")]: e,
-		[z("on")]: !1,
-		...W(De, M),
-		...W(De, N),
-		[z(P)]: "",
-		[z(F)]: "",
-		[z(A)]: -1,
-		[z(j)]: -1,
-		[z(k)]: 0
+		[L("clusters")]: e,
+		[L("on")]: !1,
+		...H(ke, A),
+		...H(ke, j),
+		[L(M)]: "",
+		[L(N)]: "",
+		[L(O)]: -1,
+		[L(k)]: -1,
+		[L(D)]: 0
 	};
 }
-var ke = () => ({
-	...Oe(h.clusters),
-	[z("dominance")]: h.dominance,
-	[z("equalization")]: h.equalization
-}), Ae = [
-	...me,
+var je = () => ({
+	...Ae(h.clusters),
+	[L("dominance")]: h.dominance,
+	[L("equalization")]: h.equalization
+}), Me = [
+	...ge,
+	D,
+	O,
 	k,
-	A,
-	j,
-	...Object.values(M),
-	...Object.values(N)
+	...Object.values(A),
+	...Object.values(j)
 ];
-function je(e) {
-	if (!Ae.some((t) => z(t) in e)) return null;
-	let t = we(H(e)), n = e[z(k)];
-	return (B(n) ? n : 0) === t ? null : { [z(k)]: t };
+function Ne(e) {
+	if (!Me.some((t) => L(t) in e)) return null;
+	let t = V(z(e)), n = e[L(D)];
+	return (R(n) ? n : 0) === t ? null : { [L(D)]: t };
 }
 //#endregion
 //#region src/store.ts
-var Me = "source", Ne = (e, t) => Array.isArray(e) && e.length === t && e.every((e) => typeof e == "number" && Number.isFinite(e));
-function Pe(e) {
+var Pe = "source", Fe = (e, t) => Array.isArray(e) && e.length === t && e.every((e) => typeof e == "number" && Number.isFinite(e));
+function Ie(e) {
 	if (typeof e != "object" || !e) return null;
 	let t = e, n = t.n;
-	if (typeof n != "number" || !Number.isInteger(n) || n < 1 || n > 5 || typeof t.photoId != "string" || typeof t.name != "string" || typeof t.hist != "string" || x(t.hist) === null) return null;
+	if (typeof n != "number" || !Number.isInteger(n) || n < 1 || n > 5 || typeof t.photoId != "string" || typeof t.name != "string" || typeof t.hist != "string" || y(t.hist) === null) return null;
 	let r = t.clusters;
 	if (typeof r != "object" || !r) return null;
 	let { mean: i, sd: a, weight: o } = r;
-	return !Ne(i, 2 * n) || !Ne(a, 2 * n) || !Ne(o, n) ? null : {
+	return !Fe(i, 2 * n) || !Fe(a, 2 * n) || !Fe(o, n) ? null : {
 		photoId: t.photoId,
 		name: t.name,
 		n,
@@ -421,7 +421,7 @@ function Pe(e) {
 		}
 	};
 }
-function Fe(e) {
+function Le(e) {
 	if (typeof e != "object" || !e) return null;
 	let { photoId: t, name: n } = e;
 	return typeof t == "string" && typeof n == "string" ? {
@@ -429,10 +429,10 @@ function Fe(e) {
 		name: n
 	} : null;
 }
-var Ie = null;
-function Le() {
-	Ie = T.stores.create()((e) => ({
-		source: Pe(T.settings.get(Me, null)),
+var Re = null;
+function ze() {
+	Re = C.stores.create()((e) => ({
+		source: Ie(C.settings.get(Pe, null)),
 		busy: null,
 		reference: null,
 		setSource: (t) => e({ source: t }),
@@ -440,162 +440,163 @@ function Le() {
 		setBusy: (t) => e({ busy: t })
 	}));
 }
-function K() {
-	if (!Ie) throw Error("Colour Mapping's store is used before activate()");
-	return Ie;
+function W() {
+	if (!Re) throw Error("Colour Mapping's store is used before activate()");
+	return Re;
 }
 //#endregion
 //#region src/analysis.ts
-var Re = {
-	[z("on")]: !1,
-	[z(F)]: _e,
-	[z(I)]: _e
-}, ze = {
+var Be = {
+	[L("on")]: !1,
+	[L(N)]: ye,
+	[L(P)]: ye
+}, Ve = {
 	point: "pre-output",
 	space: {
 		encoding: "linear",
 		primaries: "rec709"
 	}
-}, Be = () => new Promise((e) => setTimeout(e, 0));
-async function q(e, t) {
-	let n = e.width * e.height, r = d(e.data), i = re(r, n), a = ae(r, n, t);
+}, He = () => new Promise((e) => setTimeout(e, 0));
+async function G(e, t) {
+	let n = e.width * e.height, r = d(e.data), i = ie(r, n), a = oe(r, n, t);
 	for (;;) {
 		let e = a.next();
 		if (e.done) return {
 			hist: i,
 			clusters: e.value
 		};
-		await Be();
+		await He();
 	}
 }
-var Ve = (e, t) => ({
+var Ue = (e, t) => ({
 	n: e,
 	clusters: t.clusters,
-	hist: le(ie(t.hist))
-}), He = `${O}: match to source`, Ue = `${O}: match to reference`, We = "reference.photo", Ge = null;
-function Ke(e) {
-	Ge = e;
-	let t = K().getState().source;
+	hist: de(ae(t.hist))
+}), We = `${E}: match to source`, Ge = `${E}: match to reference`, Ke = "reference.photo", qe = null;
+function Je(e) {
+	qe = e;
+	let t = W().getState().source;
 	t && e.rememberSource(t.hist);
 }
-function qe() {
-	if (!Ge) throw Error("Colour Mapping's workflow is used before activate()");
-	return Ge;
+function Ye() {
+	if (!qe) throw Error("Colour Mapping's workflow is used before activate()");
+	return qe;
 }
-var J = () => T.stores.useDevelopStore.getState(), Je = (e) => T.stores.useCatalogStore.getState().photos.find((t) => t.id === e)?.filename ?? "the source photo";
-async function Ye(e, t) {
-	let n = await T.develop.captureFloatFrame(J().params, {
-		...ze,
-		...t === "target" ? { paramBag: { ...Re } } : {},
+var K = () => C.stores.useDevelopStore.getState(), Xe = (e) => C.stores.useCatalogStore.getState().photos.find((t) => t.id === e)?.filename ?? "the source photo";
+async function Ze(e, t) {
+	let n = await C.develop.captureFloatFrame(K().params, {
+		...Ve,
+		...t === "target" ? { paramBag: { ...Be } } : {},
 		maxEdge: 640
 	});
-	return n && J().photoId === e ? n : null;
+	return n && K().photoId === e ? n : null;
 }
-async function Y(e, t) {
-	if (!K().getState().busy) {
-		K().getState().setBusy(e);
+async function q(e, t) {
+	if (!W().getState().busy) {
+		W().getState().setBusy(e);
 		try {
 			return await t();
 		} catch (e) {
-			console.warn("[colour-mapping]", e), T.ui.notify({
-				message: `${O} couldn't analyze the photo.`,
+			console.warn("[colour-mapping]", e), C.ui.notify({
+				message: `${E} couldn't analyze the photo.`,
 				tone: "error"
 			});
 			return;
 		} finally {
-			K().getState().setBusy(null);
+			W().getState().setBusy(null);
 		}
 	}
 }
-function Xe() {
-	return Y("source", async () => {
-		let e = J().photoId;
+function Qe() {
+	return q("source", async () => {
+		let e = K().photoId;
 		if (!e) return;
-		let t = H(J().paramBag).clusters, n = await Ye(e, "source");
+		let t = z(K().paramBag).clusters, n = await Ze(e, "source");
 		if (!n) return;
 		let r = {
-			...Ve(t, await q(n, t)),
+			...Ue(t, await G(n, t)),
 			photoId: e,
-			name: Je(e)
+			name: Xe(e)
 		};
-		qe().rememberSource(r.hist), T.settings.set(Me, r), K().getState().setSource(r);
+		Ye().rememberSource(r.hist), C.settings.set(Pe, r), W().getState().setSource(r);
 	});
 }
-async function Ze(e, t, n, r) {
-	let i = qe();
-	i.setTarget(e, n.hist, be(n.clusters)), T.develop.putPhotoData(L, ce(n.hist), r ? void 0 : e);
+async function $e(e, t, n, r) {
+	let i = Ye();
+	i.setTarget(e, n.hist, Ce(n.clusters)), C.develop.putPhotoData(F, le(n.hist), r ? void 0 : e);
 	let a = i.rememberSource(t.hist);
-	r && await Promise.all([T.prepareStageTextureVariant(D, F, a).catch(() => void 0), T.prepareStageTextureVariant(D, I, e).catch(() => void 0)]);
+	r && await Promise.all([C.prepareStageTextureVariant(T, N, a).catch(() => void 0), C.prepareStageTextureVariant(T, P, e).catch(() => void 0)]);
 }
-async function Qe(e, t, n) {
-	let r = await Ye(e, "target");
+async function et(e, t, n) {
+	let r = await Ze(e, "target");
 	if (!r) return;
-	let i = await q(r, t.n);
-	J().photoId === e && (await Ze(e, t, i, !0), J().photoId === e && (J().setDynParams(G(H(J().paramBag), t, i.clusters)), await J().commitEdit(n)));
+	let i = await G(r, t.n);
+	K().photoId === e && (await $e(e, t, i, !0), K().photoId === e && (K().setDynParams(U(z(K().paramBag), t, i.clusters)), await K().commitEdit(n, { detail: tt(t) })));
 }
-function $e() {
-	return Y("match", async () => {
-		let e = K().getState().source, t = J().photoId;
-		e && t && await Qe(t, e, He);
+var tt = (e) => `${e.name} · ${e.n} clusters`;
+function nt() {
+	return q("match", async () => {
+		let e = W().getState().source, t = K().photoId;
+		e && t && await et(t, e, We);
 	});
 }
-function et() {
-	return Y("match", async () => {
-		let e = K().getState().reference, t = J().photoId;
+function rt() {
+	return q("match", async () => {
+		let e = W().getState().reference, t = K().photoId;
 		if (!e || !t || e.photoId === t) return;
-		let n = H(J().paramBag).clusters, { params: r, bag: i } = await tt(e.photoId), a = await T.develop.renderPhotoFloatFrame(e.photoId, r, {
-			...ze,
+		let n = z(K().paramBag).clusters, { params: r, bag: i } = await it(e.photoId), a = await C.develop.renderPhotoFloatFrame(e.photoId, r, {
+			...Ve,
 			paramBag: { ...i }
 		});
-		if (!a || J().photoId !== t) return;
+		if (!a || K().photoId !== t) return;
 		let o = {
-			...Ve(n, await q(a, n)),
+			...Ue(n, await G(a, n)),
 			photoId: e.photoId,
 			name: e.name
 		};
-		qe().rememberSource(o.hist), T.settings.set(Me, o), K().getState().setSource(o), await Qe(t, o, Ue);
+		Ye().rememberSource(o.hist), C.settings.set(Pe, o), W().getState().setSource(o), await et(t, o, Ge);
 	});
 }
-async function tt(e) {
-	let t = ye(await T.catalog.getEditState(e));
+async function it(e) {
+	let t = Se(await C.catalog.getEditState(e));
 	if (t) return {
 		params: t.params,
 		bag: t.paramBag ?? {}
 	};
-	let n = T.stores.useCatalogStore.getState().photos.find((t) => t.id === e);
+	let n = C.stores.useCatalogStore.getState().photos.find((t) => t.id === e);
 	return {
-		params: T.develop.normalizeParams({ temperature: n?.exif.colorTemperature }),
+		params: C.develop.normalizeParams({ temperature: n?.exif.colorTemperature }),
 		bag: {}
 	};
 }
-async function nt(e, t) {
-	let { params: n, bag: r } = J().photoId === e ? {
-		params: J().params,
-		bag: J().paramBag
-	} : await tt(e), i = await T.develop.renderPhotoFloatFrame(e, n, {
-		...ze,
+async function at(e, t) {
+	let { params: n, bag: r } = K().photoId === e ? {
+		params: K().params,
+		bag: K().paramBag
+	} : await it(e), i = await C.develop.renderPhotoFloatFrame(e, n, {
+		...Ve,
 		paramBag: {
 			...r,
-			...Re
+			...Be
 		}
 	});
 	if (!i) return !1;
-	let a = await q(i, t.n), o = J().photoId === e;
-	return await Ze(e, t, a, o), o && J().photoId === e ? (J().setDynParams(G(H(J().paramBag), t, a.clusters)), await J().commitEdit(He)) : await T.catalog.applyBagPatch(e, G(H(r), t, a.clusters), He), !0;
+	let a = await G(i, t.n), o = K().photoId === e;
+	return await $e(e, t, a, o), o && K().photoId === e ? (K().setDynParams(U(z(K().paramBag), t, a.clusters)), await K().commitEdit(We, { detail: tt(t) })) : await C.catalog.applyBagPatch(e, U(z(r), t, a.clusters), We), !0;
 }
-var X = (e) => e === 1 ? "1 photo" : `${e} photos`;
-function rt(e) {
-	return Y("batch", async () => {
-		let t = K().getState().source;
+var J = (e) => e === 1 ? "1 photo" : `${e} photos`;
+function ot(e) {
+	return q("batch", async () => {
+		let t = W().getState().source;
 		if (!t || e.length === 0) return;
-		let n = T.ui.notify({
-			message: `Matching ${X(e.length)} to ${t.name}`,
+		let n = C.ui.notify({
+			message: `Matching ${J(e.length)} to ${t.name}`,
 			progress: 0
 		}), r = 0;
 		for (let [i, a] of e.entries()) {
 			n.update({ message: `Matching ${i + 1} of ${e.length} to ${t.name}` });
 			try {
-				await nt(a, t) || r++;
+				await at(a, t) || r++;
 			} catch (e) {
 				console.warn(`[colour-mapping] ${a}:`, e), r++;
 			}
@@ -603,7 +604,7 @@ function rt(e) {
 		}
 		let i = e.length - r;
 		n.update({
-			message: r === 0 ? `Matched ${X(i)} to ${t.name}` : `Matched ${X(i)}; ${X(r)} couldn't be read`,
+			message: r === 0 ? `Matched ${J(i)} to ${t.name}` : `Matched ${J(i)}; ${J(r)} couldn't be read`,
 			tone: r === 0 ? "success" : "warning",
 			progress: null
 		});
@@ -611,32 +612,32 @@ function rt(e) {
 }
 //#endregion
 //#region src/Panel.tsx
-var it = {
+var st = {
 	clusters: "Number of clusters to find in the photo. Changing it resets all clusters",
 	dominance: "How clusters are paired. Low values: by colour proximity, high values: by colour dominance",
 	equalization: "Level of histogram equalization: how far the photo's tones move toward the source's"
-}, at = {
+}, ct = {
 	flex: "1 1 0px",
 	minWidth: "max-content",
 	whiteSpace: "nowrap"
-}, ot = "The colour source's clusters: each block is one cluster, its average colour in the centre and its spread around it", st = "This photo's clusters, as the last match found them", ct = oe(), lt = 53.390011;
-function ut({ clusters: e, n: t, title: n }) {
-	let { tokens: r } = T.ui, i = [];
+}, lt = "The colour source's clusters: each block is one cluster, its average colour in the centre and its spread around it", ut = "This photo's clusters, as the last match found them", dt = se(), ft = 53.390011;
+function pt({ clusters: e, n: t, title: n }) {
+	let { tokens: r } = C.ui, i = [];
 	for (let n = 0; n < t; n++) {
 		let t = [];
 		for (let r = -1; r <= 1; r++) for (let i = -1; i <= 1; i++) {
 			let a = e.mean[2 * n] + i * e.sd[2 * n], o = e.mean[2 * n + 1] + r * e.sd[2 * n + 1];
-			t.push(/* @__PURE__ */ w.createElement("div", {
+			t.push(/* @__PURE__ */ S.createElement("div", {
 				key: `${i},${r}`,
 				"data-swatch": "",
 				style: { background: p([
-					lt,
+					ft,
 					a,
 					o
 				]) }
 			}));
 		}
-		i.push(/* @__PURE__ */ w.createElement("div", {
+		i.push(/* @__PURE__ */ S.createElement("div", {
 			key: n,
 			style: {
 				flex: 1,
@@ -647,7 +648,7 @@ function ut({ clusters: e, n: t, title: n }) {
 			}
 		}, t));
 	}
-	return /* @__PURE__ */ w.createElement("div", {
+	return /* @__PURE__ */ S.createElement("div", {
 		title: n,
 		style: {
 			display: "flex",
@@ -659,50 +660,50 @@ function ut({ clusters: e, n: t, title: n }) {
 		}
 	}, i);
 }
-var Z = () => T.stores.useDevelopStore.getState();
-function dt(e, t) {
-	Z().setDynParams(Ee(e, t));
+var Y = () => C.stores.useDevelopStore.getState();
+function mt(e, t) {
+	Y().setDynParams(Oe(e, t));
 }
-var ft = (e) => void Z().commitEdit(`${O}: ${e}`);
-function pt() {
-	let { Button: e, Row: t } = T.ui, n = T.stores.useDevelopStore((e) => e.photoId), r = K()((e) => e.source), i = K()((e) => e.busy), a = K()((e) => e.reference), o = r ? `Analyze this photo and match its colours to ${r.name}` : "Use a photo as the colour source first";
-	return /* @__PURE__ */ w.createElement(w.Fragment, null, /* @__PURE__ */ w.createElement(t, {
+var X = (e, t) => void Y().commitEdit(`${E}: ${e}`, t === void 0 ? void 0 : { detail: t });
+function ht() {
+	let { Button: e, Row: t } = C.ui, n = C.stores.useDevelopStore((e) => e.photoId), r = W()((e) => e.source), i = W()((e) => e.busy), a = W()((e) => e.reference), o = r ? `Analyze this photo and match its colours to ${r.name}` : "Use a photo as the colour source first";
+	return /* @__PURE__ */ S.createElement(S.Fragment, null, /* @__PURE__ */ S.createElement(t, {
 		gap: 6,
 		wrap: !0
-	}, /* @__PURE__ */ w.createElement(e, {
+	}, /* @__PURE__ */ S.createElement(e, {
 		size: "sm",
-		style: at,
+		style: ct,
 		disabled: !n || i !== null,
 		title: "Analyze this photo as the colour source",
-		onClick: () => void Xe()
-	}, i === "source" ? "Analyzing…" : "Use as source"), /* @__PURE__ */ w.createElement(e, {
+		onClick: () => void Qe()
+	}, i === "source" ? "Analyzing…" : "Use as source"), /* @__PURE__ */ S.createElement(e, {
 		size: "sm",
-		style: at,
+		style: ct,
 		disabled: !n || !r || i !== null,
 		title: o,
-		onClick: () => void $e()
-	}, i === "match" ? "Analyzing…" : "Match to source")), a && n && a.photoId !== n && /* @__PURE__ */ w.createElement(e, {
+		onClick: () => void nt()
+	}, i === "match" ? "Analyzing…" : "Match to source")), a && n && a.photoId !== n && /* @__PURE__ */ S.createElement(e, {
 		size: "sm",
 		full: !0,
 		disabled: i !== null,
 		title: `Use ${a.name} as the colour source and match this photo to it`,
-		onClick: () => void et()
+		onClick: () => void rt()
 	}, "Match to reference"));
 }
-function mt() {
-	let { Stack: e } = T.ui;
-	return /* @__PURE__ */ w.createElement(e, {
+function gt() {
+	let { Stack: e } = C.ui;
+	return /* @__PURE__ */ S.createElement(e, {
 		gap: 6,
 		style: { padding: 12 }
-	}, /* @__PURE__ */ w.createElement(pt, null));
+	}, /* @__PURE__ */ S.createElement(ht, null));
 }
-function ht() {
-	let { Slider: e } = T.components, { Field: t, Stack: n } = T.ui, r = T.stores.useDevelopStore((e) => e.paramBag), i = K()((e) => e.source), [a, o] = w.useState(null), s = H(r), c = s.source.weight.some((e) => e > 0), l = (t, n, r = () => ft(R[t].toLowerCase())) => {
+function _t() {
+	let { Slider: e } = C.components, { Field: t, Stack: n } = C.ui, r = C.stores.useDevelopStore((e) => e.paramBag), i = W()((e) => e.source), [a, o] = S.useState(null), s = z(r), c = s.source.weight.some((e) => e > 0), l = S.useRef(!1), u = (t, n, r = () => X(I[t].toLowerCase())) => {
 		let i = g[t];
-		return /* @__PURE__ */ w.createElement(e, {
+		return /* @__PURE__ */ S.createElement(e, {
 			key: t,
-			label: R[t],
-			title: it[t],
+			label: I[t],
+			title: st[t],
 			value: t === "clusters" && a !== null ? a : _(t, s[t]),
 			min: i.min,
 			max: i.max,
@@ -711,35 +712,41 @@ function ht() {
 			onChange: n,
 			onCommit: r
 		});
-	}, u = (e) => (t) => {
-		dt({
-			...H(Z().paramBag),
+	}, d = (e) => (t) => {
+		let n = z(Y().paramBag);
+		n.on || (l.current = !0), mt({
+			...n,
 			[e]: _(e, t),
 			on: !0
 		}, [e, "on"]);
 	};
-	return /* @__PURE__ */ w.createElement(n, {
+	return /* @__PURE__ */ S.createElement(n, {
 		gap: 6,
 		style: { padding: 12 }
-	}, /* @__PURE__ */ w.createElement(t, { label: "Source Clusters" }, /* @__PURE__ */ w.createElement(ut, {
+	}, /* @__PURE__ */ S.createElement(t, { label: "Source Clusters" }, /* @__PURE__ */ S.createElement(pt, {
 		clusters: c || !i ? s.source : i.clusters,
 		n: c || !i ? s.clusters : i.n,
-		title: ot
-	})), /* @__PURE__ */ w.createElement(t, { label: "Target Clusters" }, /* @__PURE__ */ w.createElement(ut, {
-		clusters: xe(s) ? s.target : ct,
+		title: lt
+	})), /* @__PURE__ */ S.createElement(t, { label: "Target Clusters" }, /* @__PURE__ */ S.createElement(pt, {
+		clusters: we(s) ? s.target : dt,
 		n: s.clusters,
-		title: st
-	})), /* @__PURE__ */ w.createElement(pt, null), /* @__PURE__ */ w.createElement(n, { gap: 2 }, l("clusters", (e) => o(_("clusters", e)), () => {
+		title: ut
+	})), /* @__PURE__ */ S.createElement(ht, null), /* @__PURE__ */ S.createElement(n, { gap: 2 }, u("clusters", (e) => o(_("clusters", e)), () => {
 		let e = a;
-		o(null), e !== null && e !== H(Z().paramBag).clusters && (Z().setDynParams(Oe(e)), ft(R.clusters.toLowerCase()));
-	}), l("dominance", u("dominance")), l("equalization", u("equalization"))));
+		o(null), e !== null && e !== z(Y().paramBag).clusters && (Y().setDynParams(Ae(e)), X(I.clusters.toLowerCase(), `${I.clusters} ${e} · transfer off`));
+	}), ["dominance", "equalization"].map((e) => u(e, d(e), () => {
+		let t = l.current;
+		l.current = !1, X(I[e].toLowerCase(), t ? `${I[e]} ${z(Y().paramBag)[e]} · transfer on` : void 0);
+	}))));
 }
-function gt() {
-	Z().setDynParams(ke()), ft("reset");
+function vt() {
+	Y().setDynParams(je());
+	let { clusters: e, dominance: t, equalization: n } = h;
+	X("reset", `${I.clusters} ${e} · ${I.dominance} ${t} · ${I.equalization} ${n} · transfer off`);
 }
 //#endregion
 //#region src/glsl.ts
-function _t(e) {
+function yt(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -747,7 +754,7 @@ function _t(e) {
 	}
 	return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, ".0") : `${t}.0`;
 }
-var Q = _t, vt = (e) => `mat3(${[
+var Z = yt, bt = (e) => `mat3(${[
 	0,
 	1,
 	2
@@ -755,48 +762,48 @@ var Q = _t, vt = (e) => `mat3(${[
 	0,
 	1,
 	2
-].map((n) => Q(e[n][t]))).join(", ")})`, yt = `vec3(${a.map(Q).join(", ")})`, bt = `
+].map((n) => Z(e[n][t]))).join(", ")})`, xt = `vec3(${a.map(Z).join(", ")})`, St = `
 float cmCbrt(float v) {
   float r = exp2(log2(v) / 3.0);
   return r - (r * r * r - v) / (3.0 * r * r);
 }
 float cmLabF(float t) {
-  return t > ${Q(i)} ? cmCbrt(t) : (${Q(r)} * t + 16.0) / 116.0;
+  return t > ${Z(i)} ? cmCbrt(t) : (${Z(r)} * t + 16.0) / 116.0;
 }
-`, xt = `${bt}
+`, Ct = `${St}
 float cmLightness(vec3 rgb) {
-  return 116.0 * cmLabF(dot(vec3(${e[1].map(Q).join(", ")}), rgb)) - 16.0;
+  return 116.0 * cmLabF(dot(vec3(${e[1].map(Z).join(", ")}), rgb)) - 16.0;
 }
-`, St = `
+`, wt = `
 float cmBin(float L) {
-  float q = floor(L * ${Q(m / 100)});
-  if (L < q * ${Q(100 / m)}) q -= 1.0;
-  else if (L >= (q + 1.0) * ${Q(100 / m)}) q += 1.0;
-  return min(max(q, 0.0), ${Q(m - 1)});
+  float q = floor(L * ${Z(m / 100)});
+  if (L < q * ${Z(100 / m)}) q -= 1.0;
+  else if (L >= (q + 1.0) * ${Z(100 / m)}) q += 1.0;
+  return min(max(q, 0.0), ${Z(m - 1)});
 }
 float cmShift(float L) {
-  float t = texelFetch(${I}, ivec2(int(cmBin(L)), 0), 0).r * ${Q(m)} - 1.0;
+  float t = texelFetch(${P}, ivec2(int(cmBin(L)), 0), 0).r * ${Z(m)} - 1.0;
   if (t < 0.0) return -1.0;
-  float k = texelFetch(${F}, ivec2(int(t), 0), 0).r * ${Q(m)} - 1.0;
+  float k = texelFetch(${N}, ivec2(int(t), 0), 0).r * ${Z(m)} - 1.0;
   if (k < 0.0) return -1.0;
   float e = equalization / 100.0;
-  float ih = k * 100.0 / ${Q(m)};
+  float ih = k * 100.0 / ${Z(m)};
   return min(max(0.5 * ((L * (1.0 - e) + ih * e) - L) + 50.0, 0.0), 100.0);
 }
-`, Ct = `${bt}${St}
+`, Tt = `${St}${wt}
 float cmLabFInv(float f) {
-  return f > ${Q(6 / 29)} ? f * f * f : (116.0 * f - 16.0) / ${Q(r)};
+  return f > ${Z(6 / 29)} ? f * f * f : (116.0 * f - 16.0) / ${Z(r)};
 }
 vec3 cmToLab(vec3 rgb) {
-  vec3 xyz = ${vt(e)} * rgb / ${yt};
+  vec3 xyz = ${bt(e)} * rgb / ${xt};
   vec3 f = vec3(cmLabF(xyz.x), cmLabF(xyz.y), cmLabF(xyz.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 cmFromLab(vec3 lab) {
   float fy = (lab.x + 16.0) / 116.0;
   vec3 f = vec3(fy + lab.y / 500.0, fy, fy - lab.z / 200.0);
-  vec3 xyz = vec3(cmLabFInv(f.x), cmLabFInv(f.y), cmLabFInv(f.z)) * ${yt};
-  return ${vt(n)} * xyz;
+  vec3 xyz = vec3(cmLabFInv(f.x), cmLabFInv(f.y), cmLabFInv(f.z)) * ${xt};
+  return ${bt(n)} * xyz;
 }
 // get_clusters(): the pixel's share of target cluster c, unnormalized, by
 // inverse squared distance; a cluster it sits on takes it whole.
@@ -875,18 +882,18 @@ vec3 cmTransfer(vec3 rgb, bool smoothed, float delta) {
   }
   return cmFromLab(vec3(L, ab));
 }
-`, wt = "\nif (on) {\n  c.rgb = cmTransfer(c.rgb, blDraws > 0, blDraws > 0 ? stageResult.x + stageResult.y : 0.0);\n}\n", Tt = `${xt}${St}
+`, Et = "\nif (on) {\n  c.rgb = cmTransfer(c.rgb, blDraws > 0, blDraws > 0 ? stageResult.x + stageResult.y : 0.0);\n}\n", Dt = `${Ct}${wt}
 vec4 cmResult(float delta) {
   float hi = slGridQuantize(delta);
   return vec4(hi, slGridHalf(delta - hi), 0.0, 1.0);
 }
-`, Et = "\n  float D = cmShift(cmLightness(fetchInput(texel)));\n  return D < 0.0 ? 50.0 : D;\n", Dt = "\n  return cmResult(sigmas.z * 0.04 * (100.0 / (sigmas.x * sigmas.x)) * d);\n", Ot = 1024, kt = {
+`, Ot = "\n  float D = cmShift(cmLightness(fetchInput(texel)));\n  return D < 0.0 ? 50.0 : D;\n", kt = "\n  return cmResult(sigmas.z * 0.04 * (100.0 / (sigmas.x * sigmas.x)) * d);\n", At = 1024, jt = {
 	key: "equalization",
 	glslType: "float",
 	default: h.equalization,
 	range: { ...g.equalization },
-	label: R.equalization
-}, At = (e, t, n) => [
+	label: I.equalization
+}, Mt = (e, t, n) => [
 	{
 		key: e.mean,
 		glslType: "vec2",
@@ -917,63 +924,64 @@ vec4 cmResult(float delta) {
 		label: `${t} cluster sizes`,
 		computed: n
 	}
-], jt = [
+], Nt = [
 	{
 		key: "on",
 		glslType: "bool",
 		default: h.on,
-		label: R.on
+		label: I.on
 	},
 	{
 		key: "clusters",
 		glslType: "int",
 		default: h.clusters,
 		range: { ...g.clusters },
-		label: R.clusters
+		label: I.clusters
 	},
 	{
 		key: "dominance",
 		glslType: "float",
 		default: h.dominance,
 		range: { ...g.dominance },
-		label: R.dominance
+		label: I.dominance
 	},
-	kt,
+	jt,
 	{
-		key: k,
+		key: D,
 		glslType: "int",
-		default: 0
+		default: 0,
+		computed: !0
 	},
 	{
-		key: A,
+		key: O,
 		glslType: "float",
 		default: -1
 	},
-	...At(M, "Source", !1),
-	...At(N, "Target", !0),
+	...Mt(A, "Source", !1),
+	...Mt(j, "Target", !0),
 	{
-		key: j,
+		key: k,
 		glslType: "float",
 		default: -1,
 		computed: !0
 	}
-], Mt = [{
-	key: F,
+], Pt = [{
+	key: N,
 	kind: "lut",
 	width: m,
 	height: 1,
 	format: "r16f"
 }, {
-	key: I,
+	key: P,
 	kind: "lut",
 	width: m,
 	height: 1,
 	format: "r16f",
 	perPhoto: !0
 }];
-function Nt() {
+function Ft() {
 	return {
-		id: D,
+		id: T,
 		name: "Colour Mapping",
 		phase: "display-adjust",
 		priority: 85,
@@ -982,29 +990,30 @@ function Nt() {
 			encoding: "linear",
 			primaries: "rec709"
 		},
-		glsl: wt,
-		helpers: Ct,
-		uniforms: jt,
-		textures: Mt,
-		passes: [T.develop.passes.bilateralGrid({
-			value: Et,
+		glsl: Et,
+		helpers: Tt,
+		uniforms: Nt,
+		textures: Pt,
+		passes: [C.develop.passes.bilateralGrid({
+			value: Ot,
 			sigmaSpatial: 50,
 			sigmaRange: 8,
-			slice: Dt,
-			helpers: Tt,
+			slice: kt,
+			helpers: Dt,
 			iterations: {
-				key: k,
-				max: Ot
+				key: D,
+				max: At
 			},
-			uniforms: [kt]
+			uniforms: [jt]
 		})],
 		dormantWhen: { on: !1 },
-		dataKeys: [...ge]
+		dataKeys: [...ve],
+		computeUniforms: ({ paramBag: e }) => ({ [D]: V(z(e)) })
 	};
 }
 //#endregion
 //#region src/textures.ts
-var Pt = class {
+var It = class {
 	host;
 	sources = /* @__PURE__ */ new Map();
 	targets = /* @__PURE__ */ new Map();
@@ -1014,35 +1023,35 @@ var Pt = class {
 		this.host = e;
 	}
 	register() {
-		this.host.setStageTextureProvider(D, F, (e, t, n) => this.source(e, n)), this.host.setStageTextureProvider(D, I, (e, t, n) => this.target(e, n));
+		this.host.setStageTextureProvider(T, N, (e, t, n) => this.source(e, n)), this.host.setStageTextureProvider(T, P, (e, t, n) => this.target(e, n));
 	}
 	unregister() {
-		this.host.setStageTextureProvider(D, F, null), this.host.setStageTextureProvider(D, I, null);
+		this.host.setStageTextureProvider(T, N, null), this.host.setStageTextureProvider(T, P, null);
 	}
 	rememberSource(e) {
-		let t = C(e), n = x(e);
+		let t = x(e), n = y(e);
 		return n && this.sources.set(t, n), t;
 	}
 	setTarget(e, t, n) {
 		this.targets.set(e, {
 			key: n,
 			table: t
-		}), this.made.delete(e), this.host.dropStageTextureVariants(D, I, e);
+		}), this.made.delete(e), this.host.dropStageTextureVariants(T, P, e);
 	}
 	texture(e) {
-		return ue(e, this.version++);
+		return fe(e, this.version++);
 	}
 	noteBag(e, t) {
-		if (!this.made.has(e) || !U(t)) return;
-		let n = H(t).targetKey;
-		this.made.get(e) !== n && (this.made.delete(e), this.targets.get(e)?.key !== n && this.targets.delete(e), this.host.dropStageTextureVariants(D, I, e));
+		if (!this.made.has(e) || !B(t)) return;
+		let n = z(t).targetKey;
+		this.made.get(e) !== n && (this.made.delete(e), this.targets.get(e)?.key !== n && this.targets.delete(e), this.host.dropStageTextureVariants(T, P, e));
 	}
 	async source(e, t) {
 		if (e === "analysis") return null;
 		let n = this.sources.get(e);
 		if (!n) {
-			let r = t?.[z(P)];
-			if (typeof r != "string" || C(r) !== e || (n = x(r) ?? void 0, !n)) return null;
+			let r = t?.[L(M)];
+			if (typeof r != "string" || x(r) !== e || (n = y(r) ?? void 0, !n)) return null;
 			this.sources.set(e, n);
 		}
 		return this.texture(n);
@@ -1059,18 +1068,18 @@ var Pt = class {
 		return this.made.set(e, o ? o.key : n), o ? (this.targets.set(e, o), this.texture(o.table)) : null;
 	}
 	wantedKey(e, t) {
-		if (U(t)) return H(t).targetKey;
+		if (B(t)) return z(t).targetKey;
 		let n = this.host.stores.useDevelopStore.getState();
-		return n.photoId === e && U(n.paramBag) ? H(n.paramBag).targetKey : null;
+		return n.photoId === e && B(n.paramBag) ? z(n.paramBag).targetKey : null;
 	}
 	async read(e, t) {
-		let n = await this.host.develop.getPhotoData(L, e);
-		if (n) return b(n);
+		let n = await this.host.develop.getPhotoData(F, e);
+		if (n) return ue(n);
 		for (let n of this.sameFile(e)) {
 			let r = await this.standingBag(n);
-			if (!U(r) || H(r).targetKey !== t) continue;
-			let i = await this.host.develop.getPhotoData(L, n), a = i && b(i);
-			if (i && a) return this.host.develop.putPhotoData(L, i, e), a;
+			if (!B(r) || z(r).targetKey !== t) continue;
+			let i = await this.host.develop.getPhotoData(F, n), a = i && ue(i);
+			if (i && a) return this.host.develop.putPhotoData(F, i, e), a;
 		}
 		return null;
 	}
@@ -1080,64 +1089,64 @@ var Pt = class {
 	}
 	async standingBag(e) {
 		let t = this.host.stores.useDevelopStore.getState();
-		return t.photoId === e ? t.paramBag : ye(await this.host.catalog.getEditState(e))?.paramBag ?? {};
+		return t.photoId === e ? t.paramBag : Se(await this.host.catalog.getEditState(e))?.paramBag ?? {};
 	}
-}, Ft = null, $ = null, It = [];
-function Lt(e) {
-	de(e), Le(), Ft = e, $ = new Pt(e), Ke($), e.registerProcessingStage(Nt()), $.register(), e.registerPanel({
-		id: fe,
-		title: O,
-		component: ht,
+}, Lt = null, Q = null, $ = [];
+function Rt(e) {
+	pe(e), ze(), Lt = e, Q = new It(e), Je(Q), e.registerProcessingStage(Ft()), Q.register(), e.registerPanel({
+		id: me,
+		title: E,
+		component: _t,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: gt,
-		ownsBag: [`${D}.`],
+		onReset: vt,
+		ownsBag: [`${T}.`],
 		switch: {
-			param: z("on"),
-			patch: (e, t) => Ee(H(t), []),
-			offBody: mt
+			param: L("on"),
+			patch: (e, t) => Oe(z(t), []),
+			offBody: gt
 		}
 	}), e.registerGridMenuItem({
-		id: pe,
+		id: he,
 		label: (e) => e.length > 1 ? `Match to colour source (${e.length})` : "Match to colour source",
-		enabled: () => K().getState().source !== null && K().getState().busy === null,
-		onClick: (e) => void rt(e)
-	}), It = [
+		enabled: () => W().getState().source !== null && W().getState().busy === null,
+		onClick: (e) => void ot(e)
+	}), $ = [
 		e.settings.onChange((e, t) => {
-			e === "source" && K().getState().setSource(Pe(t));
+			e === "source" && W().getState().setSource(Ie(t));
 		}),
-		e.variables.subscribe(We, (e) => K().getState().setReference(Fe(e.value))),
+		e.variables.subscribe(Ke, (e) => W().getState().setReference(Le(e.value))),
 		e.stores.useDevelopStore.subscribe((e, t) => {
 			if (e.paramBag === t.paramBag) return;
-			e.photoId && $?.noteBag(e.photoId, e.paramBag);
-			let n = je(e.paramBag);
+			e.photoId && Q?.noteBag(e.photoId, e.paramBag);
+			let n = Ne(e.paramBag);
 			n && e.setDynParams(n);
 		}),
 		e.events.onBroadcast((e) => {
 			if (e.type === "catalog-records") for (let t of e.payload.edits) {
-				let e = ye(t)?.paramBag;
-				e && $?.noteBag(t.photoId, e);
+				let e = Se(t)?.paramBag;
+				e && Q?.noteBag(t.photoId, e);
 			}
 		})
 	];
 }
-function Rt() {
-	let e = Ft;
+function zt() {
+	let e = Lt;
 	if (e) {
-		Ft = null;
+		Lt = null;
 		try {
-			for (let e of It) e();
-			It = [], $?.unregister(), $ = null, e.unregisterProcessingStage(D);
+			for (let e of $) e();
+			$ = [], Q?.unregister(), Q = null, e.unregisterProcessingStage(T);
 		} catch (e) {
 			console.warn("[colour-mapping] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { E as EXT_ID, fe as PANEL_ID, Lt as activate, Rt as deactivate };
+export { w as EXT_ID, me as PANEL_ID, Rt as activate, zt as deactivate };
 
 //# sourceMappingURL=index.js.map

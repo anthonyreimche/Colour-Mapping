@@ -104,8 +104,10 @@ async function matchOpen(photoId: string, source: AppSource, label: string): Pro
   await storeTarget(photoId, source, target, true);
   if (develop().photoId !== photoId) return;
   develop().setDynParams(matchPatch(readEdit(develop().paramBag), source, target.clusters));
-  await develop().commitEdit(label);
+  await develop().commitEdit(label, { detail: matchDetail(source) });
 }
+
+const matchDetail = (source: AppSource): string => `${source.name} · ${source.n} clusters`;
 
 /** Analyzes the open photo as the target and matches it to the colour source. */
 export function matchToSource(): Promise<void> {
@@ -157,7 +159,7 @@ async function matchPhoto(photoId: string, source: AppSource): Promise<boolean> 
   await storeTarget(photoId, source, target, stillOpen);
   if (stillOpen && develop().photoId === photoId) {
     develop().setDynParams(matchPatch(readEdit(develop().paramBag), source, target.clusters));
-    await develop().commitEdit(MATCH_LABEL);
+    await develop().commitEdit(MATCH_LABEL, { detail: matchDetail(source) });
   } else {
     await api.catalog.applyBagPatch(photoId, matchPatch(readEdit(bag), source, target.clusters), MATCH_LABEL);
   }

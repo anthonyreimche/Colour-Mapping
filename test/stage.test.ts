@@ -61,8 +61,8 @@ describe("the stage", () => {
     }
   });
 
-  it("works the target's clusters out per photo, and keeps the source's as an edit", () => {
-    for (const u of stage.uniforms) expect(u.computed === true).toBe(u.key.startsWith("t"));
+  it("works the target's clusters and the draw count out per photo, and keeps the source's as an edit", () => {
+    for (const u of stage.uniforms) expect(u.computed === true).toBe(u.key.startsWith("t") || u.key === DRAWS_KEY);
   });
 
   it("labels every control, each differently", () => {

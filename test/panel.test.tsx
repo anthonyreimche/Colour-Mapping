@@ -209,6 +209,7 @@ describe("ColourMappingPanel", () => {
     fireEvent.click(button("Match to source"));
     await waitFor(() => expect(rig.commits).toEqual(["Colour Mapping: match to source"]));
     expect(edit().on).toBe(true);
+    expect(rig.details).toEqual(["IMG_0002.CR3 · 3 clusters"]);
   });
 
   it("matches the photo to the source as one undo step, its histogram in the photo's data", async () => {
@@ -255,6 +256,7 @@ describe("ColourMappingPanel", () => {
     act(() => slider("Clusters").onCommit?.());
     expect(rig.develop().paramBag).toMatchObject(clustersPatch(5));
     expect(rig.commits).toEqual(["Colour Mapping: clusters"]);
+    expect(rig.details).toEqual(["Clusters 5 · transfer off"]);
     expect(readEdit(rig.develop().paramBag).source.weight).toEqual(new Array(MAXN).fill(0));
   });
 
@@ -287,6 +289,15 @@ describe("ColourMappingPanel", () => {
     act(() => slider("Equalization").onCommit?.());
     expect(edit().equalization).toBe(0);
     expect(rig.commits).toEqual(["Colour Mapping: dominance", "Colour Mapping: equalization"]);
+    expect(rig.details).toEqual([undefined, undefined]);
+  });
+
+  it("says in the step when a slider switched the transfer on", () => {
+    const { rig, slider } = setup({ [qualified("on")]: false });
+    act(() => slider("Dominance").onChange(35));
+    act(() => slider("Dominance").onChange(40));
+    act(() => slider("Dominance").onCommit?.());
+    expect(rig.details).toEqual(["Dominance 40 · transfer on"]);
   });
 
   it("shows a value off the slider's step on it", () => {
@@ -327,5 +338,6 @@ describe("ColourMappingPanel", () => {
     expect(edit()).toMatchObject(DEFAULT_SETTINGS);
     expect(edit().sourceHist).toBe("");
     expect(rig.commits).toEqual(["Colour Mapping: reset"]);
+    expect(rig.details).toEqual(["Clusters 3 · Dominance 100 · Equalization 50 · transfer off"]);
   });
 });
