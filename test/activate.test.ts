@@ -120,11 +120,12 @@ describe("activate", () => {
     for (const id of [STAGE_ID, PANEL_ID, MENU_ID]) expect(id.startsWith(`${manifest.id}.`)).toBe(true);
   });
 
-  // The kit controls' title and core's bilateral grid pass came in 3.2.9.
+  // The kit controls' title and core's bilateral grid pass came in 3.2.9;
+  // api.i18n, which the panel's text goes through, in 3.2.11.
   it("keeps the manifest and package versions in step, and needs the core its API calls came in", () => {
     expect(pkg.version).toBe(manifest.version);
-    expect(manifest.version).toBe("1.2.0");
-    expect(manifest.minAppVersion).toBe("3.2.10");
+    expect(manifest.version).toBe("1.3.0");
+    expect(manifest.minAppVersion).toBe("3.2.11");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.keywords).toContain("safelight-extension");
   });

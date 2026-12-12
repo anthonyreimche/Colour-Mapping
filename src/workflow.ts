@@ -57,7 +57,7 @@ async function busyWith<T>(busy: "source" | "match" | "batch", run: () => Promis
     return await run();
   } catch (err) {
     console.warn("[colour-mapping]", err);
-    api.ui.notify({ message: `${TITLE} couldn't analyze the photo.`, tone: "error" });
+    api.ui.notify({ message: api.i18n.t("Colour Mapping couldn't analyze the photo."), tone: "error" });
     return undefined;
   } finally {
     store().getState().setBusy(null);
@@ -166,17 +166,16 @@ async function matchPhoto(photoId: string, source: AppSource): Promise<boolean> 
   return true;
 }
 
-const photos = (count: number): string => (count === 1 ? "1 photo" : `${count} photos`);
-
 /** The Library's "Match to colour source" over the chosen photos. */
 export function matchPhotos(ids: readonly string[]): Promise<void> {
   return busyWith("batch", async () => {
     const source = store().getState().source;
     if (!source || ids.length === 0) return;
-    const notice = api.ui.notify({ message: `Matching ${photos(ids.length)} to ${source.name}`, progress: 0 });
+    const { t } = api.i18n;
+    const notice = api.ui.notify({ message: t("Matching {count} photos to {name}", { count: ids.length, name: source.name }), progress: 0 });
     let failed = 0;
     for (const [i, id] of ids.entries()) {
-      notice.update({ message: `Matching ${i + 1} of ${ids.length} to ${source.name}` });
+      notice.update({ message: t("Matching {index} of {total} to {name}", { index: i + 1, total: ids.length, name: source.name }) });
       try {
         if (!(await matchPhoto(id, source))) failed++;
       } catch (err) {
@@ -187,7 +186,12 @@ export function matchPhotos(ids: readonly string[]): Promise<void> {
     }
     const matched = ids.length - failed;
     notice.update({
-      message: failed === 0 ? `Matched ${photos(matched)} to ${source.name}` : `Matched ${photos(matched)}; ${photos(failed)} couldn't be read`,
+      message:
+        failed === 0
+          ? t("Matched {count} photos to {name}", { count: matched, name: source.name })
+          : matched === 1
+            ? t("Matched 1 photo; {count} photos couldn't be read", { count: failed })
+            : t("Matched {matched} photos; {count} photos couldn't be read", { matched, count: failed }),
       tone: failed === 0 ? "success" : "warning",
       progress: null,
     });

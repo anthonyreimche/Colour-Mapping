@@ -1,0 +1,37 @@
+{
+  "Colour Mapping": "顏色映射",
+  "Match to colour source": "匹配顏色來源",
+  "Match to colour source ({count})": "匹配顏色來源（{count}）",
+  "Number of clusters to find in the photo. Changing it resets all clusters": "要在相片中尋找的叢集數量。變更它會重設所有叢集",
+  "How clusters are paired. Low values: by colour proximity, high values: by colour dominance": "叢集的配對方式。低值：依顏色接近程度；高值：依顏色主導性",
+  "Level of histogram equalization: how far the photo's tones move toward the source's": "色階分佈圖均衡化程度：相片的色調向來源相片靠近的程度",
+  "The colour source's clusters: each block is one cluster, its average colour in the centre and its spread around it": "顏色來源的叢集：每個方塊是一個叢集，中央是其平均顏色，四周是其分佈範圍",
+  "This photo's clusters, as the last match found them": "此相片的叢集，即上次匹配時找到的結果",
+  "Analyze this photo and match its colours to {name}": "分析此相片，並將其顏色與 {name} 匹配",
+  "Use a photo as the colour source first": "請先將一張相片用作顏色來源",
+  "Analyze this photo as the colour source": "將此相片作為顏色來源進行分析",
+  "Analyzing…": "正在分析…",
+  "Use as source": "用作來源",
+  "Match to source": "匹配來源",
+  "Use {name} as the colour source and match this photo to it": "將 {name} 用作顏色來源，並將此相片與其匹配",
+  "Match to reference": "匹配參考",
+  "Source Clusters": "來源叢集",
+  "Target Clusters": "目標叢集",
+  "Clusters": "叢集",
+  "Dominance": "主導性",
+  "Equalization": "均衡化",
+  "Colour Mapping couldn't analyze the photo.": "顏色映射無法分析此相片。",
+  "Matching {count} photos to {name}": {
+    "other": "正在將 {count} 張相片與 {name} 匹配"
+  },
+  "Matching {index} of {total} to {name}": "正在將第 {index} 張（共 {total} 張）與 {name} 匹配",
+  "Matched {count} photos to {name}": {
+    "other": "已將 {count} 張相片與 {name} 匹配"
+  },
+  "Matched 1 photo; {count} photos couldn't be read": {
+    "other": "已匹配 1 張相片；{count} 張相片無法讀取"
+  },
+  "Matched {matched} photos; {count} photos couldn't be read": {
+    "other": "已匹配 {matched} 張相片；{count} 張相片無法讀取"
+  }
+}

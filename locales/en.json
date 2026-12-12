@@ -1,0 +1,18 @@
+{
+  "Matching {count} photos to {name}": {
+    "one": "Matching {count} photo to {name}",
+    "other": "Matching {count} photos to {name}"
+  },
+  "Matched {count} photos to {name}": {
+    "one": "Matched {count} photo to {name}",
+    "other": "Matched {count} photos to {name}"
+  },
+  "Matched 1 photo; {count} photos couldn't be read": {
+    "one": "Matched 1 photo; {count} photo couldn't be read",
+    "other": "Matched 1 photo; {count} photos couldn't be read"
+  },
+  "Matched {matched} photos; {count} photos couldn't be read": {
+    "one": "Matched {matched} photos; {count} photo couldn't be read",
+    "other": "Matched {matched} photos; {count} photos couldn't be read"
+  }
+}

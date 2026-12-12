@@ -7,6 +7,9 @@
 // and its release. Frames for captures and headless renders come from the
 // rig, and every write the extension makes to the host is recorded.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as React from "react";
 import { create } from "zustand";
 import type {
@@ -87,7 +90,26 @@ export interface Rig {
   setSetting(key: string, value: unknown): void;
   /** Another extension's write to a shared variable (registering it if new). */
   setVariable(name: string, value: unknown): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** A locale file's message: text, or one text per plural category. */
+export type Message = string | ({ other: string } & Partial<Record<Intl.LDMLPluralRule, string>>);
+
+type Values = Readonly<Record<string, string | number>>;
+
+/** Picks the plural form by `count` and fills `{name}` placeholders, the way core does. */
+function format(message: Message, values: Values | undefined, language: string): string {
+  const count = values?.count;
+  const text = typeof message === "string" ? message : typeof count === "number" ? (message[new Intl.PluralRules(language).select(count)] ?? message.other) : message.other;
+  return text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+}
+
+const LOCALES = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "locales");
+
+/** A locale file of the extension's, by its language code. */
+export const locale = (code: string): Record<string, Message> => JSON.parse(readFileSync(join(LOCALES, `${code}.json`), "utf8"));
 
 export const PARAMS = { exposure: 0 } as unknown as DevelopParams;
 
@@ -116,7 +138,16 @@ export const passes = {
   },
 };
 
-export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", filename: "IMG_0001.CR3" }]): Rig {
+/** In English the extension shows its keys, but for the plural forms en.json gives. */
+export function fakeApi(
+  photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", filename: "IMG_0001.CR3" }],
+  { language = "en", messages = language === "en" ? locale("en") : {} }: { language?: string; messages?: Record<string, Message> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Values): string => {
+    asked.add(key);
+    return format(messages[key] ?? key, values, language);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const menuItems: GridMenuItemContribution[] = [];
@@ -205,6 +236,7 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
     frames,
     beforeAnswer: null,
     onDrop: null,
+    asked,
     broadcast: (message) => {
       for (const watch of broadcastWatchers) watch(message);
     },
@@ -247,6 +279,13 @@ export function fakeApi(photos: Partial<CatalogPhoto>[] = [{ id: "photo-1", file
       rig.onDrop?.(stageId, key, variant);
     },
     prepareStageTextureVariant: async (stageId: string, key: string, variant: string) => void prepared.push([stageId, key, variant]),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Slider },
     settings: {
       get: <T>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),

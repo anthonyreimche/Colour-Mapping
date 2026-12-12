@@ -50,7 +50,7 @@ export function activate(api: SafelightAPI): void {
   });
   api.registerGridMenuItem({
     id: MENU_ID,
-    label: (ids) => (ids.length > 1 ? `Match to colour source (${ids.length})` : "Match to colour source"),
+    label: (ids) => (ids.length > 1 ? api.i18n.t("Match to colour source ({count})", { count: ids.length }) : api.i18n.t("Match to colour source")),
     enabled: () => store().getState().source !== null && store().getState().busy === null,
     onClick: (ids) => void matchPhotos(ids),
   });

@@ -1,0 +1,41 @@
+{
+  "Colour Mapping": "Mappage des couleurs",
+  "Match to colour source": "Adapter à la source de couleur",
+  "Match to colour source ({count})": "Adapter à la source de couleur ({count})",
+  "Number of clusters to find in the photo. Changing it resets all clusters": "Nombre de groupes à trouver dans la photo. Le modifier réinitialise tous les groupes",
+  "How clusters are paired. Low values: by colour proximity, high values: by colour dominance": "Façon dont les groupes sont appariés. Valeurs basses : par proximité des couleurs, valeurs hautes : par dominance des couleurs",
+  "Level of histogram equalization: how far the photo's tones move toward the source's": "Niveau d'égalisation de l'histogramme : à quel point les tons de la photo se rapprochent de ceux de la source",
+  "The colour source's clusters: each block is one cluster, its average colour in the centre and its spread around it": "Les groupes de la source de couleur : chaque bloc est un groupe, avec sa couleur moyenne au centre et sa dispersion autour",
+  "This photo's clusters, as the last match found them": "Les groupes de cette photo, tels que la dernière adaptation les a trouvés",
+  "Analyze this photo and match its colours to {name}": "Analyser cette photo et adapter ses couleurs à {name}",
+  "Use a photo as the colour source first": "Utilisez d'abord une photo comme source de couleur",
+  "Analyze this photo as the colour source": "Analyser cette photo comme source de couleur",
+  "Analyzing…": "Analyse…",
+  "Use as source": "Utiliser comme source",
+  "Match to source": "Adapter à la source",
+  "Use {name} as the colour source and match this photo to it": "Utiliser {name} comme source de couleur et y adapter cette photo",
+  "Match to reference": "Adapter à la référence",
+  "Source Clusters": "Groupes de la source",
+  "Target Clusters": "Groupes de la cible",
+  "Clusters": "Groupes",
+  "Dominance": "Dominance",
+  "Equalization": "Égalisation",
+  "Colour Mapping couldn't analyze the photo.": "Le mappage des couleurs n'a pas pu analyser la photo.",
+  "Matching {count} photos to {name}": {
+    "one": "Adaptation de {count} photo à {name}",
+    "other": "Adaptation de {count} photos à {name}"
+  },
+  "Matching {index} of {total} to {name}": "Adaptation de la photo {index} sur {total} à {name}",
+  "Matched {count} photos to {name}": {
+    "one": "{count} photo adaptée à {name}",
+    "other": "{count} photos adaptées à {name}"
+  },
+  "Matched 1 photo; {count} photos couldn't be read": {
+    "one": "1 photo adaptée ; {count} photo n'a pas pu être lue",
+    "other": "1 photo adaptée ; {count} photos n'ont pas pu être lues"
+  },
+  "Matched {matched} photos; {count} photos couldn't be read": {
+    "one": "{matched} photos adaptées ; {count} photo n'a pas pu être lue",
+    "other": "{matched} photos adaptées ; {count} photos n'ont pas pu être lues"
+  }
+}

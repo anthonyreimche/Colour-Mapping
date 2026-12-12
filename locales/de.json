@@ -1,0 +1,41 @@
+{
+  "Colour Mapping": "Farbzuordnung",
+  "Match to colour source": "An Farbquelle angleichen",
+  "Match to colour source ({count})": "An Farbquelle angleichen ({count})",
+  "Number of clusters to find in the photo. Changing it resets all clusters": "Anzahl der Cluster, die im Foto gesucht werden. Eine Änderung setzt alle Cluster zurück",
+  "How clusters are paired. Low values: by colour proximity, high values: by colour dominance": "Wie Cluster gepaart werden. Niedrige Werte: nach Farbnähe, hohe Werte: nach Farbdominanz",
+  "Level of histogram equalization: how far the photo's tones move toward the source's": "Stärke des Histogrammausgleichs: wie weit sich die Tonwerte des Fotos denen der Quelle annähern",
+  "The colour source's clusters: each block is one cluster, its average colour in the centre and its spread around it": "Die Cluster der Farbquelle: Jeder Block ist ein Cluster, mit seiner Durchschnittsfarbe in der Mitte und seiner Streuung ringsum",
+  "This photo's clusters, as the last match found them": "Die Cluster dieses Fotos, wie die letzte Angleichung sie gefunden hat",
+  "Analyze this photo and match its colours to {name}": "Dieses Foto analysieren und seine Farben an {name} angleichen",
+  "Use a photo as the colour source first": "Verwenden Sie zuerst ein Foto als Farbquelle",
+  "Analyze this photo as the colour source": "Dieses Foto als Farbquelle analysieren",
+  "Analyzing…": "Analyse läuft…",
+  "Use as source": "Als Quelle verwenden",
+  "Match to source": "An Quelle angleichen",
+  "Use {name} as the colour source and match this photo to it": "{name} als Farbquelle verwenden und dieses Foto daran angleichen",
+  "Match to reference": "An Referenz angleichen",
+  "Source Clusters": "Quell-Cluster",
+  "Target Clusters": "Ziel-Cluster",
+  "Clusters": "Cluster",
+  "Dominance": "Dominanz",
+  "Equalization": "Ausgleich",
+  "Colour Mapping couldn't analyze the photo.": "Die Farbzuordnung konnte das Foto nicht analysieren.",
+  "Matching {count} photos to {name}": {
+    "one": "{count} Foto wird an {name} angeglichen",
+    "other": "{count} Fotos werden an {name} angeglichen"
+  },
+  "Matching {index} of {total} to {name}": "Foto {index} von {total} wird an {name} angeglichen",
+  "Matched {count} photos to {name}": {
+    "one": "{count} Foto an {name} angeglichen",
+    "other": "{count} Fotos an {name} angeglichen"
+  },
+  "Matched 1 photo; {count} photos couldn't be read": {
+    "one": "1 Foto angeglichen; {count} Foto konnte nicht gelesen werden",
+    "other": "1 Foto angeglichen; {count} Fotos konnten nicht gelesen werden"
+  },
+  "Matched {matched} photos; {count} photos couldn't be read": {
+    "one": "{matched} Fotos angeglichen; {count} Foto konnte nicht gelesen werden",
+    "other": "{matched} Fotos angeglichen; {count} Fotos konnten nicht gelesen werden"
+  }
+}

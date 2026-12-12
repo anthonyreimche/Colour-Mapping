@@ -77,7 +77,8 @@ function SourceButtons() {
   const source = store()((s) => s.source);
   const busy = store()((s) => s.busy);
   const reference = store()((s) => s.reference);
-  const matchTip = source ? `Analyze this photo and match its colours to ${source.name}` : "Use a photo as the colour source first";
+  const t = api.i18n.useT();
+  const matchTip = source ? t("Analyze this photo and match its colours to {name}", { name: source.name }) : t("Use a photo as the colour source first");
   return (
     <>
       <Row gap={6} wrap>
@@ -85,13 +86,13 @@ function SourceButtons() {
           size="sm"
           style={ROW_BUTTON}
           disabled={!photoId || busy !== null}
-          title="Analyze this photo as the colour source"
+          title={t("Analyze this photo as the colour source")}
           onClick={() => void setAsSource()}
         >
-          {busy === "source" ? "Analyzing…" : "Use as source"}
+          {busy === "source" ? t("Analyzing…") : t("Use as source")}
         </Button>
         <Button size="sm" style={ROW_BUTTON} disabled={!photoId || !source || busy !== null} title={matchTip} onClick={() => void matchToSource()}>
-          {busy === "match" ? "Analyzing…" : "Match to source"}
+          {busy === "match" ? t("Analyzing…") : t("Match to source")}
         </Button>
       </Row>
       {reference && photoId && reference.photoId !== photoId && (
@@ -99,10 +100,10 @@ function SourceButtons() {
           size="sm"
           full
           disabled={busy !== null}
-          title={`Use ${reference.name} as the colour source and match this photo to it`}
+          title={t("Use {name} as the colour source and match this photo to it", { name: reference.name })}
           onClick={() => void matchToReference()}
         >
-          Match to reference
+          {t("Match to reference")}
         </Button>
       )}
     </>
@@ -124,6 +125,7 @@ export function ColourMappingPanel() {
   const { Field, Stack } = api.ui;
   const bag = api.stores.useDevelopStore((s) => s.paramBag);
   const source = store()((s) => s.source);
+  const t = api.i18n.useT();
   const [pendingClusters, setPendingClusters] = React.useState<number | null>(null);
   const e = readEdit(bag);
   const matched = e.source.weight.some((w) => w > 0);
@@ -135,8 +137,8 @@ export function ColourMappingPanel() {
     return (
       <Slider
         key={key}
-        label={LABELS[key]}
-        title={TIPS[key]}
+        label={t(LABELS[key])}
+        title={t(TIPS[key])}
         value={key === "clusters" && pendingClusters !== null ? pendingClusters : snapTo(key, e[key])}
         min={range.min}
         max={range.max}
@@ -167,11 +169,11 @@ export function ColourMappingPanel() {
 
   return (
     <Stack gap={6} style={{ padding: 12 }}>
-      <Field label="Source Clusters">
-        <Swatches clusters={matched || !source ? e.source : source.clusters} n={matched || !source ? e.clusters : source.n} title={SOURCE_TIP} />
+      <Field label={t("Source Clusters")}>
+        <Swatches clusters={matched || !source ? e.source : source.clusters} n={matched || !source ? e.clusters : source.n} title={t(SOURCE_TIP)} />
       </Field>
-      <Field label="Target Clusters">
-        <Swatches clusters={usableTarget(e) ? e.target : NONE} n={e.clusters} title={TARGET_TIP} />
+      <Field label={t("Target Clusters")}>
+        <Swatches clusters={usableTarget(e) ? e.target : NONE} n={e.clusters} title={t(TARGET_TIP)} />
       </Field>
       <SourceButtons />
       <Stack gap={2}>

@@ -1,7 +1,7 @@
 {
   "id": "colour-mapping",
   "name": "Colour Mapping",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Moves one photo's colour palette and spread of tones onto another. Set a photo as the colour source, then match any other photo to it in Develop, or a whole selection from the Library.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -9,5 +9,8 @@
   "categories": ["colour"],
   "keywords": ["colour mapping", "colour transfer", "palette", "match", "look", "reinhard"],
   "repository": "anthonyreimche/Colour-Mapping",
-  "minAppVersion": "3.2.10"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["en", "fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

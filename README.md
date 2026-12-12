@@ -56,6 +56,10 @@ before, since the photo's own colours have to be analyzed for it first.
 Colour Mapping works after the tone mapping, on the image as it looks, so set
 the tone of both photos first. It can't be used inside masks.
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel, its tooltips, the Library's Match to colour source and its notices follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text; `locales/en.json` holds only the English plural forms. Undo's step names stay in English, because they are saved with the edit.
+
 ## Licence and credit
 
 GPL-3.0-or-later. The maths is a port of darktable's color mapping module
